@@ -1,5 +1,8 @@
 # Straftat Tournaments changelog
 
+## 1.5.7
+- The README has no pictures for now. Nothing in the mod changed.
+
 ## 1.5.6
 - New README with pictures of the panel and of map bans, how to use it in four steps, and a table of the keys. Nothing in the mod changed.
 

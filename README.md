@@ -4,8 +4,6 @@ Tournament lobbies for STRAFTAT: the tournament map pool, captain map bans and s
 
 Press **F6** for the panel. A lobby where the host doesn't use it plays like the game's own.
 
-![The panel](https://raw.githubusercontent.com/dorsth/StraftatTournaments/main/screenshots/panel.png)
-
 ## Features
 
 - **Map pool.** The tournament playlist and weapon swapper for 1v1 and 2v2, updated from strafth.com.
@@ -15,8 +13,6 @@ Press **F6** for the panel. A lobby where the host doesn't use it plays like the
 - **Match logs.** For the tournament admins, only while a tournament is on.
 
 Players without the mod can play in a team slot. A spectator slot needs the mod.
-
-![Map bans](https://raw.githubusercontent.com/dorsth/StraftatTournaments/main/screenshots/bans.png)
 
 ## Using it
 
