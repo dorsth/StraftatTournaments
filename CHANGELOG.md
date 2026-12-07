@@ -1,5 +1,8 @@
 # Straftat Tournaments changelog
 
+## 1.5.8
+- README: the line about a lobby where the host does not use the panel is gone. Such a lobby still plays like the game's own. Nothing in the mod changed.
+
 ## 1.5.7
 - The README has no pictures for now. Nothing in the mod changed.
 

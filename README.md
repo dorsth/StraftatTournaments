@@ -2,7 +2,7 @@
 
 Tournament lobbies for STRAFTAT: the tournament map pool, captain map bans and spectator slots.
 
-Press **F6** for the panel. A lobby where the host doesn't use it plays like the game's own.
+Press **F6** for the panel.
 
 ## Features
 
