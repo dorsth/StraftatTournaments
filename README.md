@@ -2,7 +2,7 @@
 
 Tournament lobbies for STRAFTAT: the tournament map pool, captain map bans and spectator slots.
 
-Press **F6** for the panel.
+Press **F6** to open the panel, in a lobby.
 
 ## Features
 
@@ -25,7 +25,7 @@ Players without the mod can play in a team slot. A spectator slot needs the mod.
 
 | Key | Action |
 |---|---|
-| F6 | Open the panel |
+| F6 | Open or close the panel |
 | Esc | Close the panel |
 | Drag the top bar | Move the panel |
 | Mouse buttons | Switch player, as a spectator |
