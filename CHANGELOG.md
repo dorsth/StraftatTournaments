@@ -1,5 +1,13 @@
 # Straftat Tournaments changelog
 
+## 1.6.0 - 2026-12-08
+- Lobbies of more than 4 players with STRAFTH: STRAFTH places the player rows and the 3D players itself, and this mod only hides the spectators. Before, both moved them, and players 5 to 8 sat on top of the 4th place.
+- A spectator who leaves the lobby is taken off the spectators. Before, coming back they got a seat but never played.
+- A captain who leaves during the map bans: the turn goes to the first player of their team still in the lobby. The host can also make someone else captain in their place.
+- A rematch of a match started from the panel is logged as one from the panel too.
+- The panel and the spectator box read the lobby a few times a second, not every frame. Nothing you see changes.
+- The update notice in the main menu has an x that hides it until you restart the game. Under the mouse the notice and its x light up as one.
+
 ## 1.5.9
 - README: the line about the panel key reads "Press F6 to open the panel, in a lobby." The key table says F6 opens or closes the panel. Nothing in the mod changed.
 
