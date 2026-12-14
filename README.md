@@ -1,6 +1,6 @@
 # Straftat Tournaments
 
-Tournament lobbies for STRAFTAT: the tournament map pool, captain map bans and spectator slots.
+Tournament lobbies for STRAFTAT with map bans and spectator slots.
 
 Press **F6** to open the panel, in a lobby.
 
