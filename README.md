@@ -2,43 +2,36 @@
 
 Tournament lobbies for STRAFTAT with map bans and spectator slots.
 
-Press **F6** to open the panel, in a lobby.
+Press F6 in game to open the panel.
+
+The host, captains and spectators need it. Other players can join a team without it.
 
 ## Features
 
-- **Map pool.** The tournament playlist and weapon swapper for 1v1 and 2v2, updated from strafth.com.
-- **Match rules.** Matches from the panel play first to 6, with enemy outlines on and friendly fire off.
-- **Map bans.** Captains ban maps in turns, with map pictures.
-- **Spectators.** 0 to 6 spectator slots on top of the 4 team slots. Spectators see each team in its own outline color, and follow a player or fly freely.
-- **Match logs.** For the tournament admins, only while a tournament is on.
+- **Map pool:** the 1v1 or 2v2 playlist and weapon swapper of the tournament come from strafth.com and stay up to date. They show in the game's own lists as "Straftat Tournaments: <name>".
+- **Match rules:** a match the host starts from the panel plays the map pool, first to 6, enemy outlines on, friendly fire off. After the match, the playlist and swapper of the host go back to what they were.
+- **Map bans:** the two captains ban maps in turns, or pick None to skip a turn. At 0 bans per captain the whole pool plays.
+- **Captain:** the first player with the mod on each team, unless the host picks another in the panel.
+- **Spectators:** 0 to 6 slots on top of the team slots. Each team shows in its own outline color, and a spectator follows a player or flies freely.
 
-Players without the mod can play in a team slot. A spectator slot needs the mod.
+## How to use
 
-## Using it
-
-1. The host opens the panel with **F6** and picks 1v1 or 2v2 with the arrows.
-2. The host sets the bans per captain. At 0 bans the match plays the whole pool.
-3. Once everyone is ready, the host presses start map bans. The captain of each team is its first player, unless the host picks another.
-4. Spectators take a seat with the join button, or the host drags players in and out.
-
-## Keys
-
-| Key | Action |
+| Key | Does |
 |---|---|
-| F6 | Open or close the panel |
-| Esc | Close the panel |
-| Drag the top bar | Move the panel |
-| Mouse buttons | Switch player, as a spectator |
-| Interact key | Free camera, as a spectator |
-| H | Hide the text, as a spectator |
+| F6 | Opens or closes the panel |
+| Esc | Closes the panel |
+| Left or right mouse button | Next or previous player, as a spectator |
+| Interact key | Free camera on or off, as a spectator |
+| H | Hides the spectator text |
 
-The panel key can be changed in Mod Menu or [MONOLITH](https://thunderstore.io/c/straftat/p/Dorsth/MONOLITH/).
+- **Settings:** in the panel or the config file. [MONOLITH](https://thunderstore.io/c/straftat/p/Dorsth/MONOLITH/) and [Mod Menu](https://thunderstore.io/c/straftat/p/kestrel/Mod_Menu/) only have the panel key.
+- The host picks 1v1 or 2v2 and the bans per captain, then presses Start map bans once everyone is ready. At 0 bans the button is Start match.
+- To spectate, press Join in the spectators box of the lobby. A new lobby has 0 spectator slots until the host adds some.
 
-## Install
+## Installation
 
-Install with a mod manager, [r2modman](https://thunderstore.io/c/straftat/p/ebkr/r2modman/) or the Thunderstore Mod Manager, and start the game through it. BepInEx is installed for you.
-
-Manual: install [BepInExPack](https://thunderstore.io/c/straftat/p/BepInEx/BepInExPack/), then extract the zip into the game folder.
+1. Mod manager: install it with [r2modman](https://thunderstore.io/c/straftat/p/ebkr/r2modman/) or the Thunderstore Mod Manager and start the game through it. BepInEx is installed for you.
+2. Manual: install [BepInExPack](https://thunderstore.io/c/straftat/p/BepInEx/BepInExPack/), then put the files from the zip in the game folder.
 
 ## Match logs
 
