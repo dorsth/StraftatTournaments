@@ -80,7 +80,9 @@ namespace StraftatTournaments
 
         private static void Hide()
         {
-            if (_root != null) Object.Destroy(_root.gameObject);
+            if (_root == null) return;
+            _canvas.gameObject.SetActive(false);
+            Object.Destroy(_root.gameObject);
             _root = null;
         }
     }

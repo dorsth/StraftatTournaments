@@ -24,6 +24,7 @@ namespace StraftatTournaments
         // A lobby can exist in the main menu. Either transport can still be stopping after the ID clears.
         internal static string Blocked()
         {
+            if (!Patches.LeaderboardsBlocked) return "Steam leaderboard protection failed.";
             var lobby = SteamLobby.Instance;
             var menu = PauseManager.Instance;
             var manager = InstanceFinder.NetworkManager;

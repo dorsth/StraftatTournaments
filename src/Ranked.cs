@@ -122,8 +122,8 @@ namespace StraftatTournaments
                 if (blocked != null) RankedClient.Cancel();
                 _state.text = blocked ?? RankedClient.Status;
                 _connection.text = RankedClient.Connection;
-                _action.text = RankedClient.Active ? "Cancel" : "Find Match";
-                _button.interactable = !RankedClient.Cancelling && (RankedClient.Active || blocked == null);
+                _action.text = RankedClient.Reserved ? "Reserved" : RankedClient.Active ? "Cancel" : "Find Match";
+                _button.interactable = !RankedClient.Reserved && !RankedClient.Cancelling && (RankedClient.Active || blocked == null);
 #else
                 _state.text = "Ranked matchmaking is not available yet.";
                 _connection.text = "Not connected";
@@ -131,6 +131,62 @@ namespace StraftatTournaments
 #endif
             }
         }
+
+#if RANKED_DEV
+        // The browser can be closed while searching. The offer belongs to the search instead.
+        internal sealed class Offer : MonoBehaviour
+        {
+            private double _duration;
+            private Button _button;
+            private TextMeshProUGUI _line;
+            private RectTransform _bar;
+
+            internal static Offer Show(Action accept)
+            {
+                UI.Prepare();
+                UI.EnsureEventSystem();
+                var canvas = UI.MakeCanvas("DT_RankedOffer", 1151);
+                var offer = canvas.gameObject.AddComponent<Offer>();
+                offer._duration = Math.Max(0.1, RankedClient.OfferUntil - RankedClient.Now);
+                var window = UI.Window(canvas.transform);
+                var root = window.rectTransform;
+                root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 1f);
+                root.anchoredPosition = new Vector2(0, -40);
+                root.sizeDelta = new Vector2(520, 112);
+                UI.At(UI.Label(root, "Match Found", 26, UI.Txt).rectTransform, 20, 12, 300, 36);
+                offer._line = UI.Label(root, "", 18, UI.Dim);
+                UI.At(offer._line.rectTransform, 20, 48, 308, 30);
+                offer._button = UI.BtnAt(root, "Accept", 22, () =>
+                {
+                    if (offer == null || !offer.isActiveAndEnabled || !offer._button.interactable ||
+                        RankedClient.Cancelling || RankedClient.OfferUntil <= RankedClient.Now) return;
+                    accept();
+                    offer.Refresh(false);
+                }, 340, 20, 160, 52, true);
+                UI.At(UI.Panel(root, UI.Tint(0.2f)).rectTransform, 20, 88, 480, 6);
+                offer._bar = UI.Panel(root, UI.Txt).rectTransform;
+                UI.Seal(window);
+                offer.InvokeRepeating(nameof(Tick), 0.1f, 0.1f);
+                return offer;
+            }
+
+            internal void Refresh(bool canAccept)
+            {
+                _button.interactable = canAccept;
+                Tick();
+            }
+
+            private void Tick()
+            {
+                double left = Math.Max(0, RankedClient.OfferUntil - RankedClient.Now);
+                int seconds = (int)Math.Ceiling(left);
+                if (seconds == 0 || RankedClient.Cancelling) _button.interactable = false;
+                _line.text = seconds == 0 ? "Checking match status..." :
+                    _button.interactable ? $"Accept within {seconds}s" : $"{RankedClient.Status}  {seconds}s";
+                UI.At(_bar, 20, 88, 480f * (float)(left / _duration), 6);
+            }
+        }
+#endif
 
         private static void SetupFrame(Button button, RectTransform frame, Texture artwork)
         {

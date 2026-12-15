@@ -1,6 +1,13 @@
 # Straftat Tournaments changelog
 
 ## Unreleased
+- Ranked development builds use a short Steam ticket identity unique to each sign-in attempt.
+- The ranked test server logs why Steam ticket verification failed.
+- Ranked development builds log which request failed when the test server rejects a sign-in or session.
+- Ranked development builds require both Steam leaderboard protections before matchmaking.
+- Ranked development builds keep their tournament playlists and presets separate from regular tournament entries.
+- Closing a notification now lets the background blur stop when no other windows are open.
+- Ranked development builds show a timed match offer and reserve the match when both players accept.
 - Ranked development builds identify each other in the lobby.
 - Ranked development builds keep test tournament status separate from live tournaments.
 - Ranked development builds only log panel matches with a live test tournament and matching development clients.

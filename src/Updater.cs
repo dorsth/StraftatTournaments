@@ -17,20 +17,24 @@ namespace StraftatTournaments
 {
     /// <summary>
     /// The tournament's map playlist and swapper, as set on strafth.com/tournamentadmin. Checked when the game starts and
-    /// every few minutes outside a match. A new version overwrites the playlist and swapper named "Straftat Tournaments: ..." in
+    /// every few minutes outside a match. A new version overwrites the tournament playlist and swapper in
     /// the game's own lists (they're saved like any other), and a match started from the panel picks them.
     /// </summary>
     internal static class Updater
     {
         private const string Url = TournamentPlugin.Site + "/api/tournament";
-        internal const string Prefix = "Straftat Tournaments: ";
+        private const string Title = "Straftat Tournaments";
         private const string OldPrefix = "tournament:";
+#if RANKED_DEV
+        private const string SavedTitle = "Ranked Dev";
+#else
+        private const string SavedTitle = Title;
+#endif
 
-        /// <summary>"Straftat Tournaments" in a white to light blue fade, then ": " and the map pool's name: how the playlist
-        /// and swapper are called in the game's lists.</summary>
+        /// <summary>The title in a white to light blue fade, followed by the map pool's name.</summary>
         internal static string Named(string name)
         {
-            const string word = "Straftat Tournaments";
+            const string word = SavedTitle;
             Color from = new Color32(0xff, 0xff, 0xff, 0xff), to = new Color32(0x7f, 0xd4, 0xff, 0xff);
             var sb = new StringBuilder();
             for (int i = 0; i < word.Length; i++)
@@ -43,10 +47,12 @@ namespace StraftatTournaments
         internal static string Bare(string name)
         {
             string s = Plain(name);
-            string p1 = Prefix.TrimEnd();
             while (true)
             {
-                if (s.StartsWith(p1, StringComparison.OrdinalIgnoreCase)) s = s.Substring(p1.Length).TrimStart();
+                if (s.StartsWith(Title + ":", StringComparison.OrdinalIgnoreCase)) s = s.Substring(Title.Length + 1).TrimStart();
+#if RANKED_DEV
+                else if (s.StartsWith(SavedTitle + ":", StringComparison.OrdinalIgnoreCase)) s = s.Substring(SavedTitle.Length + 1).TrimStart();
+#endif
                 else if (s.StartsWith(OldPrefix, StringComparison.OrdinalIgnoreCase)) s = s.Substring(OldPrefix.Length).TrimStart();
                 else return s;
             }
@@ -54,9 +60,13 @@ namespace StraftatTournaments
 
         internal static bool IsOurs(string name)
         {
-            if (name == null) return false;
             string s = Plain(name);
-            return s.StartsWith(Prefix.TrimEnd(), StringComparison.OrdinalIgnoreCase) || s.StartsWith(OldPrefix, StringComparison.OrdinalIgnoreCase);
+            if (s.StartsWith(SavedTitle + ":", StringComparison.OrdinalIgnoreCase)) return true;
+#if RANKED_DEV
+            return false;
+#else
+            return s.StartsWith(OldPrefix, StringComparison.OrdinalIgnoreCase);
+#endif
         }
 
         /// <summary>The map pool's name: the playlist and swapper are named the same on strafth.com.</summary>

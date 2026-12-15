@@ -30,8 +30,11 @@ namespace StraftatTournaments
         private static MethodInfo _spawnAt;
 
 #if RANKED_DEV
+        internal static bool LeaderboardsBlocked { get; private set; }
+
         internal static void BlockLeaderboardUploads(Harmony h)
         {
+            LeaderboardsBlocked = false;
             var prefix = AccessTools.Method(typeof(Patches), nameof(SkipLeaderboardUpload));
             void Block(Type type, string name)
             {
@@ -44,6 +47,7 @@ namespace StraftatTournaments
             Block(typeof(Steamworks.SteamUserStats), nameof(Steamworks.SteamUserStats.UploadLeaderboardScore));
             // Heathen would wait for a callback that a blocked upload can never deliver.
             Block(typeof(HeathenEngineering.SteamworksIntegration.API.Leaderboards.Client), "UploadScore");
+            LeaderboardsBlocked = true;
         }
 
         private static bool SkipLeaderboardUpload()
