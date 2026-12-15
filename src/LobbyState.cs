@@ -600,7 +600,7 @@ namespace StraftatTournaments
             catch (Exception e) { TournamentPlugin.LogErrorOnce(e); }
         }
 
-        private static readonly HarmonyLib.AccessTools.FieldRef<SteamLobby, global::FishySteamworks.FishySteamworks> FishySteamworks =
+        internal static readonly HarmonyLib.AccessTools.FieldRef<SteamLobby, global::FishySteamworks.FishySteamworks> FishySteamworks =
             HarmonyLib.AccessTools.FieldRefAccess<SteamLobby, global::FishySteamworks.FishySteamworks>("_fishySteamworks");
 
         // whoever joins once the team slots are taken gets a spectator slot
