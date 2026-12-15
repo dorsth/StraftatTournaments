@@ -29,6 +29,31 @@ namespace StraftatTournaments
         private static readonly AccessTools.FieldRef<PlayerManager, SpawnPoint[]> Spawns4v4 = AccessTools.FieldRefAccess<PlayerManager, SpawnPoint[]>("SpawnPoint4v4");
         private static MethodInfo _spawnAt;
 
+#if RANKED_DEV
+        internal static void BlockLeaderboardUploads(Harmony h)
+        {
+            var prefix = AccessTools.Method(typeof(Patches), nameof(SkipLeaderboardUpload));
+            void Block(Type type, string name)
+            {
+                var upload = AccessTools.Method(type, name) ?? throw new MissingMethodException(type.FullName, name);
+                h.Patch(upload, new HarmonyMethod(prefix));
+                if (Harmony.GetPatchInfo(upload)?.Prefixes.Any(p => p.owner == h.Id && p.PatchMethod == prefix) != true)
+                    throw new InvalidOperationException("Could not verify " + type.FullName + "." + name);
+            }
+
+            Block(typeof(Steamworks.SteamUserStats), nameof(Steamworks.SteamUserStats.UploadLeaderboardScore));
+            // Heathen would wait for a callback that a blocked upload can never deliver.
+            Block(typeof(HeathenEngineering.SteamworksIntegration.API.Leaderboards.Client), "UploadScore");
+        }
+
+        private static bool SkipLeaderboardUpload()
+        {
+            TournamentPlugin.Log.LogInfo("Ranked development build. Blocked a Steam leaderboard upload.");
+            // The default Steam API call handle is invalid. No callback is registered for it.
+            return false;
+        }
+#endif
+
         internal static void Apply(Harmony h)
         {
             var t = typeof(Patches);

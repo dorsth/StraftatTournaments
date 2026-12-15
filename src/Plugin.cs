@@ -81,6 +81,17 @@ namespace StraftatTournaments
             }
 
             var harmony = new Harmony(Guid);
+#if RANKED_DEV
+            try
+            {
+                Patches.BlockLeaderboardUploads(harmony);
+                Log.LogInfo("Ranked development build. Both Steam leaderboard upload blocks verified.");
+            }
+            catch (Exception e)
+            {
+                Log.LogFatal("Steam leaderboard protection failed. Do not test online. " + e);
+            }
+#endif
             try { Patches.Apply(harmony); }
             catch (Exception e) { Log.LogError("Some Straftat Tournaments hooks don't fit this game version: " + e.Message); }
             try { MatchLog.Apply(harmony); }
