@@ -1,0 +1,24 @@
+<!-- Straftat Tournaments - a STRAFTAT mod (BepInEx 5).
+     Build: dotnet build -c Release. Set StraftatPath to your game folder and ModMenuDll to Mod Menu's dll. Compiles every .cs under src. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>StraftatTournaments</AssemblyName>
+    <LangVersion>10</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <DisableImplicitFrameworkReferences>true</DisableImplicitFrameworkReferences>
+    <NoStdLib>true</NoStdLib>
+    <DebugType>none</DebugType>
+    <NoWarn>CS0436;CS1701;CS1702</NoWarn>
+    <StraftatPath>C:/Program Files (x86)/Steam/steamapps/common/STRAFTAT</StraftatPath>
+    <ModMenuDll>$(StraftatPath)/BepInEx/plugins/ModMenu/ModMenu.dll</ModMenuDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(StraftatPath)/STRAFTAT_Data/Managed/*.dll" Private="false" />
+    <Reference Include="$(StraftatPath)/BepInEx/core/*.dll" Exclude="$(StraftatPath)/BepInEx/core/Mono.Cecil*.dll;$(StraftatPath)/BepInEx/core/0Harmony20.dll" Private="false" />
+    <Reference Include="$(ModMenuDll)" Private="false" />
+  </ItemGroup>
+</Project>
