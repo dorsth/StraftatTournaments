@@ -21,12 +21,12 @@ I'm Dorsth (github.com/dorsth). I made Straftat Tournaments, STRAFTH, the MONOLI
 
 ## Getting started
 
-1. Accept the invites to the repos (Straftat Tournaments and strafth.com). It is in your email, or at https://github.com/dorsth/StraftatTournaments/invitations
-2. Install the .NET SDK (to build the mod): https://dotnet.microsoft.com/download
-3. Get the code onto your PC. GitHub Desktop is the easiest way: https://desktop.github.com
+1. Install the .NET SDK (to build the mod): https://dotnet.microsoft.com/download
+2. Get the code onto your PC. GitHub Desktop is the easiest way: https://desktop.github.com
    - File > Clone repository > dorsth/StraftatTournaments.
    - At the top, switch Current branch to `ranked`.
-4. Open that folder in Codex.
+3. Do the same for dorsth/STRAFTH.com.
+4. Open the folder you work on in Codex.
 
 ## Each time you work
 
@@ -40,7 +40,8 @@ When a part is done, talk to me first. Then: Branch > Create pull request, from 
 
 ## Building
 
-- In the repo folder: `dotnet build -c Release`
+- The test build, for ranked: `dotnet build -c Release -p:RankedDev=true`. It talks to the ranked test site.
+- The normal build, the one players get: `dotnet build -c Release`. It talks to strafth.com.
 - If your game is not in `C:/Program Files (x86)/Steam/steamapps/common/STRAFTAT`, change `StraftatPath` in `StraftatTournaments.csproj`.
 - The game needs BepInEx 5 and Mod Menu installed, since the build uses their files. If `ModMenu.dll` is not in `BepInEx/plugins/ModMenu`, change `ModMenuDll` in the same file.
 - The built `StraftatTournaments.dll` goes in `BepInEx/plugins/StraftatTournaments` of the game to test it.
@@ -48,31 +49,42 @@ When a part is done, talk to me first. Then: Branch > Create pull request, from 
 
 ## strafth.com
 
-Ranked needs the site too: ratings, the queue and the leaderboard. The site is a Cloudflare Worker with a D1 database, in the private repo https://github.com/dorsth/STRAFTH.com. Work on its `ranked` branch too, the same way as in STRAFTH: no pushes to `main`, a pull request only after talking to me.
+Ranked needs the site too: ratings, the queue and the leaderboard. The site is a Cloudflare Worker with a D1 database, in the private repo https://github.com/dorsth/STRAFTH.com. Work on its `ranked` branch too, the same way as in the mod: no pushes to `main`, a pull request only after talking to me.
 
-The live database holds the scores, profiles and logs of every player. You never touch it. You run the whole site on your own PC instead, with an empty database of its own:
+### The test site
+
+Ranked has a test site of its own: https://strafth-ranked.ts1612002.workers.dev
+
+- It runs the `ranked` branch of STRAFTH.com. Push to `ranked` and it updates by itself.
+- It has its own database, `strafth-ranked`, with no real players in it. Breaking things there is fine.
+- Steam sign-in is set up. You don't need a Cloudflare account or any keys.
+- To test the queue, two players both need your test build of the mod.
+- If you need the error logs, or want the database emptied, ask me.
+
+The live database holds the scores, profiles and logs of every player. Nothing for ranked runs on it until I merge.
+
+### On your own PC
+
+To try a change before you push it:
 
 1. Install Node.js: https://nodejs.org
-2. Clone dorsth/STRAFTH.com in GitHub Desktop and switch to `ranked`.
-3. In that folder, run `npm install` once.
-4. Make a file named `.dev.vars` in that folder with one line: `ADMIN_KEY=` and any long made-up text after it. Git ignores this file, so it never goes up.
-5. Run `npx wrangler dev`. The site is now at http://127.0.0.1:8787, with its own local database. The tables are made on the first visit. No Cloudflare login is needed.
-6. For testing, point the ranked part of the mod at http://127.0.0.1:8787 instead of https://strafth.com. Keep that address in one constant, so it is one change later.
-
-To test with someone on another PC, they need to reach your local site. `cloudflared tunnel --url http://127.0.0.1:8787` gives a temporary public address for it, without an account: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/
+2. In the STRAFTH.com folder, run `npm install` once.
+3. Make a file named `.dev.vars` in that folder with one line: `ADMIN_KEY=` and any long made-up text after it. Git ignores this file, so it never goes up.
+4. Run `npx wrangler dev`. The site is now at http://127.0.0.1:8787, with its own local database.
 
 Never:
-- `wrangler deploy`, or any wrangler command with `--remote`.
-- `wrangler d1 execute` without `--local`.
-- Testing through a preview link of a branch. Those use the live database.
+- `wrangler deploy`, or any wrangler command with `--remote`. Pushing to `ranked` is how the test site updates.
+- Changes to `wrangler.toml` (the live site), or to the name or database in `wrangler.ranked.toml` (the test site).
+- Keys in GitHub, Discord or Codex.
 
-New ranked data goes in new tables of its own. Don't change the tables that are already there without asking me.
+New ranked data goes in tables that start with `ranked_`. Don't change the other tables without asking me.
 
 ## What stays with me
 
 - Merges into `main`.
 - Version numbers, releases and Thunderstore uploads.
 - Deploys of strafth.com and anything on its live database.
+- The keys and the Cloudflare settings of the test site.
 
 ## Rules for Codex
 
@@ -83,14 +95,16 @@ Project: Straftat Tournaments, a BepInEx 5 mod for STRAFTAT (Unity, C#), made an
 
 - Work only on the branch "ranked". Never commit to, push to or merge into main. Never force push.
 - A pull request from ranked into main is only opened after I have talked it over with Dorsth. Never open one on your own.
-- One small change at a time. After each change: build with "dotnet build -c Release" and tell me what to test in game.
+- One small change at a time. After each change: build with "dotnet build -c Release -p:RankedDev=true" and tell me what to test in game.
 - Before writing new code, look at how the mod already does it (LobbyState.cs, Panel.cs, Patches.cs, MatchLog.cs) and reuse that. No duplicate code. A ranked match result goes with the match log the mod already sends.
 - No dead code, no commented-out code, no stale comments. Comments say why, not what.
 - It is a client mod. Everyone in a ranked match needs the mod, on the same version (the lobby already knows who has it: ModOf in LobbyState.cs). Unlike a normal tournament match, players without it cannot play ranked.
 - The site works out ratings. The mod never sends a rating of its own. Assume players will try to cheat.
 - Anything new the mod sends to strafth.com: list it for me. Don't change the "Match logs" part of the README yourself; I write that.
-- strafth.com: work on its "ranked" branch too. Only run it locally with "npx wrangler dev". Never run "wrangler deploy", anything with "--remote", or "wrangler d1 execute" without "--local". Never use a preview link to test. Ranked data goes in new tables; ask before changing existing ones.
-- The site address is in MatchLog.cs (Url) and Updater.cs (Url). While testing, ranked uses one constant of its own set to http://127.0.0.1:8787.
+- strafth.com: work on its "ranked" branch too. Try changes with "npx wrangler dev" first, then push to "ranked". The test site, https://strafth-ranked.ts1612002.workers.dev, updates by itself. It has its own database.
+- Never run "wrangler deploy", anything with "--remote", or "wrangler d1 execute" without "--local". Never change wrangler.toml, or the name or database in wrangler.ranked.toml. Never ask for, print or commit keys.
+- Ranked data goes in tables that start with "ranked_". Ask before changing any other table.
+- The site address is the constant Site in Plugin.cs. In the RANKED_DEV build it is the test site, in the normal build strafth.com.
 - Don't change the version number. Add one line per change under "## Unreleased" at the top of CHANGELOG.md.
 - Text players see (menu, README, changelog): plain, one fact per sentence, no hype words, no filler, no em dashes, no emoji. Use names players know from other games: queue, rating, rank, placement matches.
 - Commit messages: short, lowercase, like a person wrote them: "add ranked queue button". No "Co-authored-by" or "Generated with" lines, and no AGENTS.md, CLAUDE.md or other AI files in the repo.
