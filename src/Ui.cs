@@ -15,7 +15,9 @@ namespace StraftatTournaments
     {
         public static TMP_FontAsset Font;
         public static FontStyles Style = FontStyles.Bold | FontStyles.Italic;
-        public static Sprite Round,RoundSmall,RoundRing,RoundSmallRing;
+        private static Sprite _round;
+        public static Sprite Round => _round != null ? _round : (_round = RoundSprite(10));
+        public static Sprite RoundSmall,RoundRing,RoundSmallRing;
         // The colors: the windows (glass) are the background color, everything on them the text color: text as is,
         // dimmer text mixed toward the background (Mix, Dim), every fill the text color see-through (Tint). STRAFTH's
         // menu colors when it's installed (read again each time a panel is built, so a change there shows here too),
@@ -85,7 +87,6 @@ namespace StraftatTournaments
         public static void Prepare()
         {
             LoadColors();
-            if (Round == null) Round = RoundSprite(10);
             if (RoundSmall == null) RoundSmall = RoundSprite(5);
             if (RoundRing == null) RoundRing = RoundSprite(10, 1.5f);
             if (RoundSmallRing == null) RoundSmallRing = RoundSprite(5, 1.25f);

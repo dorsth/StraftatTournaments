@@ -1,5 +1,8 @@
 # Straftat Tournaments changelog
 
+## Unreleased
+- The Join lobby browser has a Ranked button. Ranked matchmaking is not available yet.
+
 ## 1.6.1
 Captains who can ban, and a plainer README.
 - The captain of a team is now its first player with the mod, so a player without it no longer holds up the map bans.
