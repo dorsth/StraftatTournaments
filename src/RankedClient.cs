@@ -155,7 +155,7 @@ namespace StraftatTournaments
 
         private static IEnumerator SignIn()
         {
-            _connection = "Connecting to the local server...";
+            _connection = "Connecting to the test server...";
             yield return Send("challenge", "POST");
             if (Stopped() || _reply == null) yield break;
             _connection = "Steam sign-in unavailable";
@@ -218,7 +218,7 @@ namespace StraftatTournaments
             }
             UnityWebRequestAsyncOperation operation;
             try { operation = req.SendWebRequest(); }
-            catch { _connection = "Local server unavailable"; yield break; }
+            catch { _connection = "Test server unavailable"; yield break; }
             yield return operation;
             if (req.result == UnityWebRequest.Result.Success)
             {
@@ -230,7 +230,7 @@ namespace StraftatTournaments
             {
                 if (req.responseCode == 401 && route == "queue") _token = null;
                 _connection = req.responseCode == 403 ? "Account unavailable" :
-                    req.responseCode == 401 ? "Sign-in failed" : "Local server unavailable";
+                    req.responseCode == 401 ? "Sign-in failed" : "Test server unavailable";
             }
         }
     }

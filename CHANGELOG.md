@@ -2,11 +2,11 @@
 
 ## Unreleased
 - Ranked development builds identify each other in the lobby.
-- Ranked development builds keep local tournament status separate from live tournaments.
-- Ranked development builds only log panel matches with a live local tournament and matching development clients.
+- Ranked development builds keep test tournament status separate from live tournaments.
+- Ranked development builds only log panel matches with a live test tournament and matching development clients.
 - Ranked development builds block Steam leaderboard score uploads.
-- The Join lobby browser has a Ranked 1v1 panel. Only development builds can search on a local server.
-- Ranked development builds use a local server and keep unsent match logs separate. They skip mod update checks.
+- The Join lobby browser has a Ranked 1v1 panel. Only development builds can search on the test server.
+- Ranked development builds use the test server and keep unsent match logs separate. They skip mod update checks.
 - Fixed an error when a tournament map pool has no playlist or swapper.
 
 ## 1.6.1

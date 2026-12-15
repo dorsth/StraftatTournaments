@@ -34,8 +34,8 @@ namespace StraftatTournaments
 
         // A later build in the same profile must never retry logs meant for the other site.
 #if RANKED_DEV
-        internal const string Site = "http://127.0.0.1:8787";
-        internal const string SiteName = "the local server";
+        internal const string Site = "https://strafth-ranked.ts1612002.workers.dev";
+        internal const string SiteName = "the test server";
         internal const string UnsentFolder = "StraftatTournaments-dev-unsent";
 #else
         internal const string SiteName = "strafth.com";
