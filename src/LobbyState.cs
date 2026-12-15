@@ -64,8 +64,12 @@ namespace StraftatTournaments
             get { try { return InLobby && SteamMatchmaking.GetLobbyOwner(Lobby).m_SteamID == Me; } catch { return false; } }
         }
 
-        /// <summary>The host's game says a tournament is on (see Sync).</summary>
+#if RANKED_DEV
+        private const string DevKey = "dorsth_t_dev";
+#else
+        /// <summary>The host's game says a tournament is on.</summary>
         internal static bool HostLive;
+#endif
 
         internal static bool IsSpectator(ulong steam) { return steam != 0 && Spectators.Contains(steam); }
 
@@ -180,6 +184,13 @@ namespace StraftatTournaments
                 // from the last one (a public lobby with open slots filled them with strangers)
                 if (lobby != 0 && IsHost) TournamentPlugin.SpectatorSlots.Value = 0;
             }
+#if RANKED_DEV
+            if (lobby == 0) return;
+            // A release client would treat a local tournament as live and submit to strafth.com.
+            if (IsHost && SteamMatchmaking.GetLobbyData(Lobby, LiveKey) == "1") SteamMatchmaking.SetLobbyData(Lobby, LiveKey, "");
+            if (SteamMatchmaking.GetLobbyMemberData(Lobby, SteamUser.GetSteamID(), DevKey) != "1")
+                SteamMatchmaking.SetLobbyMemberData(Lobby, DevKey, "1");
+#else
             if (lobby == 0) { HostLive = false; return; }
             // The host says whether a tournament is on, so the whole lobby logs the match or nobody does: each
             // game's own last answer from strafth.com can differ (asked before the tournament was switched on, or the
@@ -187,6 +198,7 @@ namespace StraftatTournaments
             string live = Updater.Live ? "1" : "";
             if (IsHost && (SteamMatchmaking.GetLobbyData(Lobby, LiveKey) ?? "") != live) SteamMatchmaking.SetLobbyData(Lobby, LiveKey, live);
             HostLive = IsHost ? Updater.Live : SteamMatchmaking.GetLobbyData(Lobby, LiveKey) == "1";
+#endif
             ReadIds(SpecKey, ref _specRaw, Spectators);
             ReadIds(CapsKey, ref _capsRaw, Captains);
             string ban = SteamMatchmaking.GetLobbyData(Lobby, BanKey) ?? "";
@@ -259,6 +271,24 @@ namespace StraftatTournaments
             if (steam == Me) return TournamentPlugin.Version;
             return InLobby ? SteamMatchmaking.GetLobbyMemberData(Lobby, new CSteamID(steam), ModKey) ?? "" : "";
         }
+
+#if RANKED_DEV
+        internal static bool DevLobby()
+        {
+            if (!InLobby) return false;
+            var verified = new HashSet<ulong>();
+            int n = SteamMatchmaking.GetNumLobbyMembers(Lobby);
+            for (int i = 0; i < n; i++)
+            {
+                var id = SteamMatchmaking.GetLobbyMemberByIndex(Lobby, i);
+                if (id.m_SteamID == 0 || ModOf(id.m_SteamID) != TournamentPlugin.Version ||
+                    SteamMatchmaking.GetLobbyMemberData(Lobby, id, DevKey) != "1") return false;
+                verified.Add(id.m_SteamID);
+            }
+            // The game and Steam can see a join or departure at different times.
+            return verified.Contains(Me) && ClientInstance.playerInstances.Values.All(c => c != null && verified.Contains(c.PlayerSteamID));
+        }
+#endif
 
         /// <summary>Below 0 when a is the older version, above 0 when it is newer.</summary>
         internal static int CompareVersions(string a, string b)

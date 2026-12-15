@@ -1,6 +1,9 @@
 # Straftat Tournaments changelog
 
 ## Unreleased
+- Ranked development builds identify each other in the lobby.
+- Ranked development builds keep local tournament status separate from live tournaments.
+- Ranked development builds only log panel matches with a live local tournament and matching development clients.
 - The Join lobby browser has a Ranked button. Ranked matchmaking is not available yet.
 - Ranked development builds use a local server and keep unsent match logs separate. They skip mod update checks.
 - Fixed an error when a tournament map pool has no playlist or swapper.

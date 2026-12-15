@@ -245,15 +245,44 @@ namespace StraftatTournaments
             }
             if (!_on)
             {
+#if RANKED_DEV
+                if (!Updater.Live || !LobbyState.InLobby || Patches.Spectating()) return;
+                // A rejected match can last several maps. Don't poll Steam every frame for a rematch.
+                if (_done && Time.frameCount % 60 != 0) return;
+#else
                 // a rematch from the end screen is a new match
                 if (_done && LobbyState.MatchId != "" && LobbyState.MatchId != _match) _done = false;
                 if (_done || !(Updater.Live || LobbyState.HostLive) || !LobbyState.InLobby || Patches.Spectating()) return;
+#endif
                 var motor = SceneMotor.Instance;
                 if (motor == null || motor.testMap) return;
+#if RANKED_DEV
+                if (!CheckDevMatch()) return;
+#endif
                 Begin();
             }
             Frame(pm);
         }
+
+#if RANKED_DEV
+        // Once a match fails verification, don't start a partial log if someone leaves.
+        private static bool CheckDevMatch()
+        {
+            string id = LobbyState.MatchId;
+            if (_done && (id == "" || id == _match)) return false;
+            if (!_on) _match = id;
+            try
+            {
+                if (Updater.Live && id != "" && id == _match && LobbyState.PanelMatch && LobbyState.DevLobby())
+                    return true;
+            }
+            catch (Exception e) { TournamentPlugin.LogErrorOnce(e); }
+            _on = false;
+            _done = true;
+            Clicks.Stop();
+            return false;
+        }
+#endif
 
         private static void Begin()
         {
@@ -261,8 +290,10 @@ namespace StraftatTournaments
             _done = false;
             _t0 = Time.unscaledTime;
             _startedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+#if !RANKED_DEV
             _match = LobbyState.MatchId;
             if (_match == "") _match = LobbyState.LobbyId + "-" + _startedAt;
+#endif
             _events.Clear();
             _rows.Length = 0;
             _rowCount = 0;
@@ -326,7 +357,13 @@ namespace StraftatTournaments
             _minScale = Mathf.Min(_minScale, Time.timeScale);
             _maxScale = Mathf.Max(_maxScale, Time.timeScale);
             if (pm.pause) _paused += Time.unscaledDeltaTime;
-            if (_frames % 60 == 0) SeePlayers();
+            if (_frames % 60 == 0)
+            {
+#if RANKED_DEV
+                if (!CheckDevMatch()) return;
+#endif
+                SeePlayers();
+            }
 
             if (_fallen.Count > 0) Kills();
             FindMe();
@@ -550,6 +587,9 @@ namespace StraftatTournaments
         private static void Finish(string result)
         {
             if (!_on) return;
+#if RANKED_DEV
+            if (!CheckDevMatch()) return;
+#endif
             SeePlayers();
             _on = false;
             _done = true;
