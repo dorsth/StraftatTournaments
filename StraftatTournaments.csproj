@@ -16,6 +16,11 @@
     <StraftatPath>C:/Program Files (x86)/Steam/steamapps/common/STRAFTAT</StraftatPath>
     <ModMenuDll>$(StraftatPath)/BepInEx/plugins/ModMenu/ModMenu.dll</ModMenuDll>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(RankedDev)' == 'true'">
+    <DefineConstants>$(DefineConstants);RANKED_DEV</DefineConstants>
+    <OutputPath>bin/$(Configuration)-RankedDev/</OutputPath>
+    <IntermediateOutputPath>obj/$(Configuration)-RankedDev/</IntermediateOutputPath>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="$(StraftatPath)/STRAFTAT_Data/Managed/*.dll" Private="false" />
     <Reference Include="$(StraftatPath)/BepInEx/core/*.dll" Exclude="$(StraftatPath)/BepInEx/core/Mono.Cecil*.dll;$(StraftatPath)/BepInEx/core/0Harmony20.dll" Private="false" />

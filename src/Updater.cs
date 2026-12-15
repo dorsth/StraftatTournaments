@@ -22,7 +22,7 @@ namespace StraftatTournaments
     /// </summary>
     internal static class Updater
     {
-        private const string Url = "https://strafth.com/api/tournament";
+        private const string Url = TournamentPlugin.Site + "/api/tournament";
         internal const string Prefix = "Straftat Tournaments: ";
         private const string OldPrefix = "tournament:";
 
@@ -84,7 +84,7 @@ namespace StraftatTournaments
         internal static string PlaylistCode = "", SwapperCode = "";
         internal static string PlaylistName = "", SwapperName = "";
         internal static int PlaylistMaps;
-        internal static string Status = "checking strafth.com";
+        internal static string Status = "checking " + TournamentPlugin.SiteName;
         // strafth.com answered at least once: only then does an empty map pool mean it was cleared
         private static bool _fetched;
         private static bool _playlistPending, _swapperPending;
@@ -215,16 +215,19 @@ namespace StraftatTournaments
         {
             using (var req = UnityWebRequest.Get(Url))
             {
+#if RANKED_DEV
+                req.redirectLimit = 0;
+#endif
                 req.timeout = 15;
                 req.SetRequestHeader("User-Agent", "StraftatTournaments/" + TournamentPlugin.Version);
                 yield return req.SendWebRequest();
                 if (req.result != UnityWebRequest.Result.Success)
                 {
-                    Status = "couldn't reach strafth.com, try again later";
+                    Status = "couldn't reach " + TournamentPlugin.SiteName + ", try again later";
                     yield break;
                 }
                 try { Take(JObject.Parse(req.downloadHandler.text)); }
-                catch (Exception e) { Status = "strafth.com sent something unexpected"; TournamentPlugin.Log.LogWarning("Straftat Tournaments: " + e.Message); }
+                catch (Exception e) { Status = TournamentPlugin.SiteName + " sent something unexpected"; TournamentPlugin.Log.LogWarning("Straftat Tournaments: " + e.Message); }
             }
         }
 

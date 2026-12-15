@@ -18,10 +18,12 @@ namespace StraftatTournaments
 {
     internal static class ModUpdates
     {
+        private const string Me = "Straftat Tournaments";
+
+#if !RANKED_DEV
         private const string Package = "Dorsth/Straftat_Tournaments";
         private const string Api = "https://thunderstore.io/api/experimental/package/" + Package + "/";
         private const string Page = "https://thunderstore.io/c/straftat/p/" + Package + "/";
-        private const string Me = "Straftat Tournaments";
 
         private static string _latest, _manager;
 
@@ -37,6 +39,7 @@ namespace StraftatTournaments
         // notice that shows, so they stand under each other, and the menus that are open, so no notice is drawn over a
         // menu and a click in a menu is not a click on a notice.
         private static readonly SortedList<string, float> Heights = Kept<SortedList<string, float>>("dorsth.update.notices");
+#endif
         private static readonly HashSet<string> Menus = Kept<HashSet<string>>("dorsth.menus.open");
 
         private static T Kept<T>(string name) where T : class, new()
@@ -49,6 +52,7 @@ namespace StraftatTournaments
         /// <summary>This mod's menu opened or shut.</summary>
         internal static void Covers(bool open) { if (open) Menus.Add(Me); else Menus.Remove(Me); }
 
+#if !RANKED_DEV
         // What is out, in white. Under it the link, underlined, in the green of Dorsth's menus, and in gray what to
         // do first. Under the mouse it is lit and makes the sound of the game's buttons. With a mod manager there is
         // no link: the second line says where to update. An x beside the first line hides it until the game restarts.
@@ -179,5 +183,6 @@ namespace StraftatTournaments
             TournamentPlugin.Log.LogMessage(Me + " " + _latest + " is out (you have " + TournamentPlugin.Version + ").");
             host.gameObject.AddComponent<Notice>();
         }
+#endif
     }
 }

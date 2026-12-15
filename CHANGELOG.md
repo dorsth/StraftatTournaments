@@ -2,6 +2,7 @@
 
 ## Unreleased
 - The Join lobby browser has a Ranked button. Ranked matchmaking is not available yet.
+- Ranked development builds use a local server and keep unsent match logs separate. They skip mod update checks.
 
 ## 1.6.1
 Captains who can ban, and a plainer README.

@@ -32,6 +32,17 @@ namespace StraftatTournaments
         public const string Name = "Straftat Tournaments";
         public const string Version = "1.6.1";
 
+        // A later build in the same profile must never retry logs meant for the other site.
+#if RANKED_DEV
+        internal const string Site = "http://127.0.0.1:8787";
+        internal const string SiteName = "the local server";
+        internal const string UnsentFolder = "StraftatTournaments-dev-unsent";
+#else
+        internal const string SiteName = "strafth.com";
+        internal const string Site = "https://" + SiteName;
+        internal const string UnsentFolder = "StraftatTournaments-unsent";
+#endif
+
         internal static ManualLogSource Log;
         internal static TournamentPlugin I;
         internal static ConfigEntry<KeyCode> PanelKey;
@@ -48,7 +59,11 @@ namespace StraftatTournaments
             I = this;
             // BepInEx's manager object (every plugin's home) is a plain object the game destroys on the way into a lobby, unless something hides it (Mod Menu does): hidden here too, so this works without Mod Menu.
             gameObject.hideFlags = HideFlags.HideAndDontSave;
+#if RANKED_DEV
+            Log.LogInfo("Ranked development build. Tournament requests use " + Site + ". Mod update checks are off.");
+#else
             try { ModUpdates.Start(this); } catch (Exception e) { Log.LogInfo("Updates: " + e.Message); }
+#endif
 
             Pool = Config.Bind("Map Pool", "Map Pool", "2v2",
                 new ConfigDescription("Which of the tournament's map pools a match started from the panel plays.", new AcceptableValueList<string>("1v1", "2v2")));
