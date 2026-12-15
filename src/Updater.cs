@@ -250,8 +250,8 @@ namespace StraftatTournaments
         {
             if (_last == null) return;
             JToken pool = _last["pools"]?[TournamentPlugin.Pool.Value] ?? (TournamentPlugin.Pool.Value == "2v2" ? _last : null);
-            string playlist = (string)pool?["playlist"]?["code"] ?? "";
-            string swapper = (string)pool?["swapper"]?["code"] ?? "";
+            string playlist = (string)(pool?["playlist"] as JObject)?["code"] ?? "";
+            string swapper = (string)(pool?["swapper"] as JObject)?["code"] ?? "";
             if (playlist != PlaylistCode) { PlaylistCode = playlist; _playlistPending = true; }
             if (swapper != SwapperCode) { SwapperCode = swapper; _swapperPending = true; }
             Describe();
