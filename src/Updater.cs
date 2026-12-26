@@ -218,8 +218,6 @@ namespace StraftatTournaments
                 req.timeout = 15;
                 req.SetRequestHeader("User-Agent", "StraftatTournaments/" + TournamentPlugin.Version);
                 yield return req.SendWebRequest();
-                // A failed refresh must not leave a previous local tournament enabled.
-                Live = false;
                 if (req.result != UnityWebRequest.Result.Success)
                 {
                     Status = "couldn't reach " + TournamentPlugin.SiteName + ", try again later";
