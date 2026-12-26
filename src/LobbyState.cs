@@ -537,13 +537,6 @@ namespace StraftatTournaments
             SaveSpectators();
         }
 
-        /// <summary>The host takes someone out of the spectators (gone from the lobby).</summary>
-        internal static void UnmarkSpectator(ulong steam)
-        {
-            if (!IsHost || !Spectators.Remove(steam)) return;
-            SaveSpectators();
-        }
-
         private static void SaveSpectators()
         {
             WriteSpectators(new HashSet<ulong>(Spectators));

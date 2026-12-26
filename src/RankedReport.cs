@@ -161,13 +161,6 @@ namespace StraftatTournaments
             return true;
         }
 
-        internal bool Suspend()
-        {
-            if (!started || stopped || terminal != null) return false;
-            Stop("suspended");
-            return true;
-        }
-
         // A manual refresh can ask for a stored result without resending it.
         internal bool CheckReceipt()
         {
