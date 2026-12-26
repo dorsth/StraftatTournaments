@@ -87,6 +87,7 @@ namespace StraftatTournaments
             // only more players than places: up to 4 players (with spectators past them) still fit the game's places
             Grid = _ids.Count > Places && GridMod();
             Active = needed && !Grid;
+            if (!Active) return; // Native and grid layouts never read the slot map.
             _ids.Sort();
             for (int i = 0; i < _ids.Count; i++) SlotOf[_ids[i]] = i;
         }
@@ -305,6 +306,7 @@ namespace StraftatTournaments
             }
             _look = Time.unscaledTime + 0.2f;
             int slots = LobbyState.SpectatorSlots;
+            if (slots == 0 && LobbyState.Spectators.Count == 0) { _want = false; Hide(); return; }
             var specs = LobbyState.Members().Where(m => LobbyState.IsSpectator(m.Steam)).ToList();
             _want = slots > 0 || specs.Count > 0;
             if (!_want) { Hide(); return; }

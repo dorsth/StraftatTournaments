@@ -64,8 +64,8 @@ namespace StraftatTournaments
             get { try { return InLobby && SteamMatchmaking.GetLobbyOwner(Lobby).m_SteamID == Me; } catch { return false; } }
         }
 
-        /// <summary>The host's game says a tournament is on (see Sync).</summary>
         internal static bool HostLive;
+        private const string RankedKey = "dorsth_t_ranked_s0";
 
         internal static bool IsSpectator(ulong steam) { return steam != 0 && Spectators.Contains(steam); }
 
@@ -175,18 +175,31 @@ namespace StraftatTournaments
                 _told.Clear();
                 Note = "";
                 RestoreMaps(SceneMotor.Instance);
-                if (lobby != 0) try { SteamMatchmaking.SetLobbyMemberData(Lobby, ReqKey, ""); SteamMatchmaking.SetLobbyMemberData(Lobby, SeatKey, ""); } catch (System.Exception ex) { TournamentPlugin.WarnOnce("Bans.Tick", ex); }
-                // a lobby you made yourself starts with no spectator slots: they are opened again on purpose, never left open
-                // from the last one (a public lobby with open slots filled them with strangers)
-                if (lobby != 0 && IsHost) TournamentPlugin.SpectatorSlots.Value = 0;
+                if (!RankedClient.Handoff.InRanked)
+                if (lobby != 0)
+                {
+                    try { SteamMatchmaking.SetLobbyMemberData(Lobby, ReqKey, ""); SteamMatchmaking.SetLobbyMemberData(Lobby, SeatKey, ""); } catch (System.Exception ex) { TournamentPlugin.WarnOnce("Bans.Tick", ex); }
+                    // A new ordinary lobby starts with no spectator slots.
+                    if (IsHost) TournamentPlugin.SpectatorSlots.Value = 0;
+                }
             }
-            if (lobby == 0) { HostLive = false; return; }
-            // The host says whether a tournament is on, so the whole lobby logs the match or nobody does: each
-            // game's own last answer from strafth.com can differ (asked before the tournament was switched on, or the
-            // site could not be reached).
-            string live = Updater.Live ? "1" : "";
+            RankedClient.Handoff.SetupTick();
+            // The ranked tick can close the lobby. Never process its stale metadata.
+            if (lobby == 0 || lobby != LobbyId || RankedClient.Returning) { HostLive = false; return; }
+            bool ranked = RankedClient.Handoff.InRanked;
+            string live = !ranked && Updater.Live ? "1" : "";
             if (IsHost && (SteamMatchmaking.GetLobbyData(Lobby, LiveKey) ?? "") != live) SteamMatchmaking.SetLobbyData(Lobby, LiveKey, live);
-            HostLive = IsHost ? Updater.Live : SteamMatchmaking.GetLobbyData(Lobby, LiveKey) == "1";
+            HostLive = !ranked && (IsHost ? Updater.Live : SteamMatchmaking.GetLobbyData(Lobby, LiveKey) == "1");
+            if (SteamMatchmaking.GetLobbyMemberData(Lobby, SteamUser.GetSteamID(), RankedKey) != "1")
+                SteamMatchmaking.SetLobbyMemberData(Lobby, RankedKey, "1");
+            // the host says its version too, or everyone sees "no mod" at the host
+            if ((SteamMatchmaking.GetLobbyMemberData(Lobby, SteamUser.GetSteamID(), ModKey) ?? "") != TournamentPlugin.Version)
+                SteamMatchmaking.SetLobbyMemberData(Lobby, ModKey, TournamentPlugin.Version);
+            if (RankedClient.Handoff.InRanked)
+            {
+                if (RankedClient.Handoff.InDuos) TeamBoxes();
+                return;
+            }
             ReadIds(SpecKey, ref _specRaw, Spectators);
             ReadIds(CapsKey, ref _capsRaw, Captains);
             string ban = SteamMatchmaking.GetLobbyData(Lobby, BanKey) ?? "";
@@ -208,9 +221,6 @@ namespace StraftatTournaments
                 if (!InMatch) TakeSeats();
                 CheckJoiners();
             }
-            // the host says its version too, or everyone sees "no mod" at the host
-            if ((SteamMatchmaking.GetLobbyMemberData(Lobby, SteamUser.GetSteamID(), ModKey) ?? "") != TournamentPlugin.Version)
-                SteamMatchmaking.SetLobbyMemberData(Lobby, ModKey, TournamentPlugin.Version);
             StayReady();
             TeamBoxes();
         }
@@ -258,6 +268,26 @@ namespace StraftatTournaments
         {
             if (steam == Me) return TournamentPlugin.Version;
             return InLobby ? SteamMatchmaking.GetLobbyMemberData(Lobby, new CSteamID(steam), ModKey) ?? "" : "";
+        }
+
+        internal static bool RankedMember(CSteamID lobby, CSteamID player) =>
+            SteamMatchmaking.GetLobbyMemberData(lobby, player, ModKey) == TournamentPlugin.Version &&
+            SteamMatchmaking.GetLobbyMemberData(lobby, player, RankedKey) == "1";
+
+        internal static bool RankedLobbyVerified()
+        {
+            if (!InLobby) return false;
+            var verified = new HashSet<ulong>();
+            int n = SteamMatchmaking.GetNumLobbyMembers(Lobby);
+            for (int i = 0; i < n; i++)
+            {
+                var id = SteamMatchmaking.GetLobbyMemberByIndex(Lobby, i);
+                if (id.m_SteamID == 0 || ModOf(id.m_SteamID) != TournamentPlugin.Version ||
+                    SteamMatchmaking.GetLobbyMemberData(Lobby, id, RankedKey) != "1") return false;
+                verified.Add(id.m_SteamID);
+            }
+            // The game and Steam can see a join or departure at different times.
+            return verified.Contains(Me) && ClientInstance.playerInstances.Values.All(c => c != null && verified.Contains(c.PlayerSteamID));
         }
 
         /// <summary>Below 0 when a is the older version, above 0 when it is newer.</summary>
@@ -323,6 +353,7 @@ namespace StraftatTournaments
             get
             {
                 if (!InLobby) return 0;
+                if (RankedClient.Handoff.InRanked) return 0;
                 if (IsHost) return Mathf.Clamp(TournamentPlugin.SpectatorSlots.Value, 0, 6);
                 int.TryParse(SteamMatchmaking.GetLobbyData(Lobby, SlotsKey) ?? "", out int n);
                 return Mathf.Clamp(n, 0, 6);
@@ -570,7 +601,7 @@ namespace StraftatTournaments
             catch (Exception e) { TournamentPlugin.LogErrorOnce(e); }
         }
 
-        private static readonly HarmonyLib.AccessTools.FieldRef<SteamLobby, global::FishySteamworks.FishySteamworks> FishySteamworks =
+        internal static readonly HarmonyLib.AccessTools.FieldRef<SteamLobby, global::FishySteamworks.FishySteamworks> FishySteamworks =
             HarmonyLib.AccessTools.FieldRefAccess<SteamLobby, global::FishySteamworks.FishySteamworks>("_fishySteamworks");
 
         // whoever joins once the team slots are taken gets a spectator slot
@@ -779,7 +810,7 @@ namespace StraftatTournaments
             _mapsBefore = _mapsAfter = null;
         }
 
-        private static void SetMaps(SceneMotor motor, List<string> maps)
+        internal static void SetMaps(SceneMotor motor, List<string> maps)
         {
             var copy = new List<string>(maps);
             motor.PlayListMaps.Clear();

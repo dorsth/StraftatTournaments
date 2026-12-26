@@ -48,7 +48,7 @@ namespace StraftatTournaments
     /// </summary>
     internal static class MatchLog
     {
-        private const string Url = "https://strafth.com/api/tlog";
+        private const string Url = TournamentPlugin.Site + "/api/tlog";
         private const float Rate = 0.04f;
         private const int MaxRows = 90000, MaxEvents = 6000;
 
@@ -243,6 +243,8 @@ namespace StraftatTournaments
                 _done = false;
                 return;
             }
+            // Never send Ranked play to the tournament telemetry endpoint.
+            if (RankedClient.Handoff.SuppressSteamScore) { if (_on) { _on = false; Clicks.Stop(); } return; }
             if (!_on)
             {
                 // a rematch from the end screen is a new match
@@ -254,6 +256,7 @@ namespace StraftatTournaments
             }
             Frame(pm);
         }
+
 
         private static void Begin()
         {
@@ -326,7 +329,10 @@ namespace StraftatTournaments
             _minScale = Mathf.Min(_minScale, Time.timeScale);
             _maxScale = Mathf.Max(_maxScale, Time.timeScale);
             if (pm.pause) _paused += Time.unscaledDeltaTime;
-            if (_frames % 60 == 0) SeePlayers();
+            if (_frames % 60 == 0)
+            {
+                SeePlayers();
+            }
 
             if (_fallen.Count > 0) Kills();
             FindMe();
@@ -550,6 +556,7 @@ namespace StraftatTournaments
         private static void Finish(string result)
         {
             if (!_on) return;
+            if (RankedClient.Handoff.SuppressSteamScore) { _on = false; Clicks.Stop(); return; }
             SeePlayers();
             _on = false;
             _done = true;
@@ -690,7 +697,7 @@ namespace StraftatTournaments
 
         // ---------------------------------------------------------- sending
 
-        private static string SavedDir => Path.Combine(Paths.ConfigPath, "StraftatTournaments-unsent");
+        private static string SavedDir => Path.Combine(Paths.ConfigPath, TournamentPlugin.UnsentFolder);
 
         // A log is written to disk first and deleted once strafth.com has it: closing the game right after a match
         // does not lose the log.
@@ -729,6 +736,7 @@ namespace StraftatTournaments
             if (json != null)
                 using (var req = new UnityWebRequest(Url, "POST"))
                 {
+                    req.redirectLimit = 0;
                     req.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
                     req.downloadHandler = new DownloadHandlerBuffer();
                     req.SetRequestHeader("content-type", "application/json");
