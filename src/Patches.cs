@@ -29,6 +29,32 @@ namespace StraftatTournaments
         private static readonly AccessTools.FieldRef<PlayerManager, SpawnPoint[]> Spawns4v4 = AccessTools.FieldRefAccess<PlayerManager, SpawnPoint[]>("SpawnPoint4v4");
         private static MethodInfo _spawnAt;
 
+
+        internal static bool LeaderboardsBlocked { get; private set; }
+
+        internal static void BlockLeaderboardUploads(Harmony h)
+        {
+            LeaderboardsBlocked = false;
+            var prefix = AccessTools.Method(typeof(Patches), nameof(SkipLeaderboardUpload));
+            void Block(Type type, string name)
+            {
+                var upload = AccessTools.Method(type, name) ?? throw new MissingMethodException(type.FullName, name);
+                h.Patch(upload, new HarmonyMethod(prefix));
+                if (Harmony.GetPatchInfo(upload)?.Prefixes.Any(p => p.owner == h.Id && p.PatchMethod == prefix) != true)
+                    throw new InvalidOperationException("Could not verify " + type.FullName + "." + name);
+            }
+
+            Block(typeof(Steamworks.SteamUserStats), nameof(Steamworks.SteamUserStats.UploadLeaderboardScore));
+            // Heathen would wait for a callback that a blocked upload can never deliver.
+            Block(typeof(HeathenEngineering.SteamworksIntegration.API.Leaderboards.Client), "UploadScore");
+            LeaderboardsBlocked = true;
+        }
+
+        private static bool SkipLeaderboardUpload()
+        {
+            return !RankedClient.Handoff.SuppressSteamScore;
+        }
+
         internal static void Apply(Harmony h)
         {
             var t = typeof(Patches);
@@ -42,7 +68,8 @@ namespace StraftatTournaments
             // while the panel is open the game waits, the mouse is free and stays a cursor,
             // your view doesn't turn under it, and the pause script doesn't take the mouse back every frame
             h.Patch(AccessTools.Method(typeof(PauseManager), "Update"), new HarmonyMethod(t, nameof(PausePrefix)));
-            h.Patch(AccessTools.Method(typeof(WindowPositionTween), "Update"), new HarmonyMethod(t, nameof(EscapePrefix)));
+            h.Patch(AccessTools.Method(typeof(WindowPositionTween), "Update"), new HarmonyMethod(t, nameof(EscapePrefix)),
+                new HarmonyMethod(typeof(RankedPreview), nameof(RankedPreview.ObserveHomePanel)));
             // spectators are on no team, on everyone's game (each works the take's winner out on its own)
             h.Patch(AccessTools.Method(typeof(ScoreManager), "GetPlayerIdsForTeam"), null, new HarmonyMethod(t, nameof(TeamPostfix)));
             // they never hold up a start, the ban phase or a rematch
@@ -62,7 +89,14 @@ namespace StraftatTournaments
             _tell = AccessTools.Method(typeof(ClientInstance), "UpdateOnClients", new[] { typeof(int) });
             _runIn = AccessTools.Method(typeof(ClientInstance), "RunIntoLobby");
             _initiate = AccessTools.Method(typeof(ClientInstance), "InitiateClient");
-            h.Patch(AccessTools.Method(typeof(ClientInstance), "SetSyncValues"), new HarmonyMethod(t, nameof(JoinPrefix)));
+            var slots = typeof(LobbySlots);
+            h.Patch(AccessTools.Method(typeof(ClientInstance), "OnDisable"),
+                prefix: new HarmonyMethod(slots, nameof(LobbySlots.Release)),
+                transpiler: new HarmonyMethod(slots, nameof(LobbySlots.Disable)));
+            h.Patch(AccessTools.Method(typeof(ClientInstance), "SetSyncValues"), new HarmonyMethod(t, nameof(JoinPrefix)),
+                transpiler: new HarmonyMethod(slots, nameof(LobbySlots.Assign)));
+            h.Patch(AccessTools.Method(typeof(ClientInstance), "RpcLogic___AddNewPlayer_2166193949"),
+                prefix: new HarmonyMethod(slots, nameof(LobbySlots.Register)));
             h.Patch(AccessTools.Method(typeof(SteamLobby), "KickSelf"), new HarmonyMethod(t, nameof(KickSelfPrefix)));
 
             // the round's screens and the score: as if the spectators weren't there
@@ -81,6 +115,9 @@ namespace StraftatTournaments
                 if (m != null) h.Patch(m, new HarmonyMethod(t, nameof(PreviewPrefix)));
                 else TournamentPlugin.Log.LogWarning("Straftat Tournaments: no " + rpc + " in this game version");
             }
+
+            h.Patch(AccessTools.Method(typeof(SteamLobby), "Awake"), postfix: new HarmonyMethod(typeof(Ranked), nameof(Ranked.AddButton)));
+            RankedLobby.Apply(h);
         }
 
         private static bool HostWithSpectators => LobbyState.Spectators.Count > 0 && InstanceFinder.IsServer;
@@ -190,17 +227,21 @@ namespace StraftatTournaments
             catch (Exception e) { TournamentPlugin.LogErrorOnce(e); }
         }
 
-        private static void StartPrefix(SceneMotor __instance)
+        private static bool StartPrefix(SceneMotor __instance)
         {
+            if (RankedClient.Handoff.InRanked) return RankedClient.Handoff.Start(__instance);
             try { LobbyState.NewMatch(restart: false); LobbyState.ApplyBans(__instance); }
             catch (Exception e) { TournamentPlugin.LogErrorOnce(e); }
+            return true;
         }
 
         // a rematch: a new match id, played the way the last match was (from the panel or not)
-        private static void RestartPrefix(SceneMotor __instance)
+        private static bool RestartPrefix(SceneMotor __instance)
         {
+            if (RankedClient.Handoff.InRanked) return RankedClient.Handoff.AllowRestart(__instance);
             try { LobbyState.NewMatch(restart: true); LobbyState.ApplyBans(__instance); }
             catch (Exception e) { TournamentPlugin.LogErrorOnce(e); }
+            return true;
         }
 
         // The game's "All Players are in the same Team !" check only looks at player ids 0 to 3, and takes id 0's team
@@ -314,16 +355,19 @@ namespace StraftatTournaments
         // screens (end of round, scores) keep showing the players.
         private static bool JoinPrefix(ClientInstance __instance, NetworkObject newPlayer)
         {
+            bool dispatched = false;
             try
             {
-                int extra = LobbyState.SpectatorSlots;
                 var sl = SteamLobby.Instance;
+                if (sl != null && !LobbySlots.Begin(sl, __instance)) return false;
+                int extra = LobbyState.SpectatorSlots;
                 if (extra <= 0 || sl == null || newPlayer == null || _addNew == null || _tell == null || _runIn == null || _initiate == null) return true;
                 var owner = newPlayer.Owner;
                 if (!ulong.TryParse(owner.GetAddress(), out ulong steam)) return true;
                 var all = ClientInstance.playerInstances.Values.Where(c => c != null).ToList();
                 int playing = all.Count(c => !LobbyState.IsSpectator(c.PlayerSteamID));
                 int watching = all.Count - playing;
+                LobbySlots.CountPending(ref playing, ref watching);
                 bool spectator = LobbyState.IsSpectator(steam) || playing >= sl.maxPlayers;
                 if (spectator && watching >= extra)
                 {
@@ -337,16 +381,17 @@ namespace StraftatTournaments
                     LobbyState.TurnAway(owner, steam);
                     return false;
                 }
-                int id = spectator ? 4 : 0;
-                while (ClientInstance.playerInstances.ContainsKey(id)) id++;
                 if (spectator) LobbyState.MarkSpectator(steam);
+                int id = LobbySlots.TournamentSlot(__instance, spectator);
+                dispatched = true;
                 _addNew.Invoke(__instance, new object[] { owner, newPlayer, id, steam });
                 _tell.Invoke(__instance, new object[] { sl.maxPlayers });
                 _runIn.Invoke(__instance, new object[] { id });
                 _initiate.Invoke(__instance, new object[] { owner, id });
                 return false;
             }
-            catch (Exception e) { TournamentPlugin.LogErrorOnce(e); return true; }
+            // A later setup step can fail after the observer message has already gone out.
+            catch (Exception e) { TournamentPlugin.LogErrorOnce(e); return !dispatched; }
         }
 
         // the game leaves a lobby that has more people than team slots: not while you're in a spectator slot
@@ -444,6 +489,7 @@ namespace StraftatTournaments
         // a spectator is always ready: their ready button doesn't unready them
         private static bool UnreadyPrefix()
         {
+            if (RankedClient.Handoff.InRanked) return RankedClient.Handoff.LocalReady();
             try { return !LobbyState.IsSpectator(LobbyState.Me); }
             catch { return true; }
         }
@@ -536,7 +582,8 @@ namespace StraftatTournaments
 
         internal static void HostStarts(MonoBehaviour runner)
         {
-            if (_starting || Time.unscaledTime - _lastStart < 4f || !InstanceFinder.IsServer || !Spectating()) return;
+            if (_starting || LobbyState.Spectators.Count == 0 || Time.unscaledTime - _lastStart < 4f ||
+                !InstanceFinder.IsServer || !Spectating()) return;
             var pm = PauseManager.Instance;
             var gm = GameManager.Instance;
             if (pm == null || pm.inMainMenu || gm == null || gm.NetworkConnectionsReady.Count == 0) return;

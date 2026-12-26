@@ -17,20 +17,20 @@ namespace StraftatTournaments
 {
     /// <summary>
     /// The tournament's map playlist and swapper, as set on strafth.com/tournamentadmin. Checked when the game starts and
-    /// every few minutes outside a match. A new version overwrites the playlist and swapper named "Straftat Tournaments: ..." in
+    /// every few minutes outside a match. A new version overwrites the tournament playlist and swapper in
     /// the game's own lists (they're saved like any other), and a match started from the panel picks them.
     /// </summary>
     internal static class Updater
     {
-        private const string Url = "https://strafth.com/api/tournament";
-        internal const string Prefix = "Straftat Tournaments: ";
+        private const string Url = TournamentPlugin.Site + "/api/tournament";
+        private const string Title = "Straftat Tournaments";
         private const string OldPrefix = "tournament:";
+        private const string SavedTitle = Title;
 
-        /// <summary>"Straftat Tournaments" in a white to light blue fade, then ": " and the map pool's name: how the playlist
-        /// and swapper are called in the game's lists.</summary>
+        /// <summary>The title in a white to light blue fade, followed by the map pool's name.</summary>
         internal static string Named(string name)
         {
-            const string word = "Straftat Tournaments";
+            const string word = SavedTitle;
             Color from = new Color32(0xff, 0xff, 0xff, 0xff), to = new Color32(0x7f, 0xd4, 0xff, 0xff);
             var sb = new StringBuilder();
             for (int i = 0; i < word.Length; i++)
@@ -43,10 +43,9 @@ namespace StraftatTournaments
         internal static string Bare(string name)
         {
             string s = Plain(name);
-            string p1 = Prefix.TrimEnd();
             while (true)
             {
-                if (s.StartsWith(p1, StringComparison.OrdinalIgnoreCase)) s = s.Substring(p1.Length).TrimStart();
+                if (s.StartsWith(Title + ":", StringComparison.OrdinalIgnoreCase)) s = s.Substring(Title.Length + 1).TrimStart();
                 else if (s.StartsWith(OldPrefix, StringComparison.OrdinalIgnoreCase)) s = s.Substring(OldPrefix.Length).TrimStart();
                 else return s;
             }
@@ -54,9 +53,9 @@ namespace StraftatTournaments
 
         internal static bool IsOurs(string name)
         {
-            if (name == null) return false;
             string s = Plain(name);
-            return s.StartsWith(Prefix.TrimEnd(), StringComparison.OrdinalIgnoreCase) || s.StartsWith(OldPrefix, StringComparison.OrdinalIgnoreCase);
+            if (s.StartsWith(SavedTitle + ":", StringComparison.OrdinalIgnoreCase)) return true;
+            return s.StartsWith(OldPrefix, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>The map pool's name: the playlist and swapper are named the same on strafth.com.</summary>
@@ -84,7 +83,7 @@ namespace StraftatTournaments
         internal static string PlaylistCode = "", SwapperCode = "";
         internal static string PlaylistName = "", SwapperName = "";
         internal static int PlaylistMaps;
-        internal static string Status = "checking strafth.com";
+        internal static string Status = "checking " + TournamentPlugin.SiteName;
         // strafth.com answered at least once: only then does an empty map pool mean it was cleared
         private static bool _fetched;
         private static bool _playlistPending, _swapperPending;
@@ -215,16 +214,19 @@ namespace StraftatTournaments
         {
             using (var req = UnityWebRequest.Get(Url))
             {
+                req.redirectLimit = 0;
                 req.timeout = 15;
                 req.SetRequestHeader("User-Agent", "StraftatTournaments/" + TournamentPlugin.Version);
                 yield return req.SendWebRequest();
+                // A failed refresh must not leave a previous local tournament enabled.
+                Live = false;
                 if (req.result != UnityWebRequest.Result.Success)
                 {
-                    Status = "couldn't reach strafth.com, try again later";
+                    Status = "couldn't reach " + TournamentPlugin.SiteName + ", try again later";
                     yield break;
                 }
                 try { Take(JObject.Parse(req.downloadHandler.text)); }
-                catch (Exception e) { Status = "strafth.com sent something unexpected"; TournamentPlugin.Log.LogWarning("Straftat Tournaments: " + e.Message); }
+                catch (Exception e) { Status = TournamentPlugin.SiteName + " sent something unexpected"; TournamentPlugin.Log.LogWarning("Straftat Tournaments: " + e.Message); }
             }
         }
 
@@ -247,8 +249,8 @@ namespace StraftatTournaments
         {
             if (_last == null) return;
             JToken pool = _last["pools"]?[TournamentPlugin.Pool.Value] ?? (TournamentPlugin.Pool.Value == "2v2" ? _last : null);
-            string playlist = (string)pool?["playlist"]?["code"] ?? "";
-            string swapper = (string)pool?["swapper"]?["code"] ?? "";
+            string playlist = (string)(pool?["playlist"] as JObject)?["code"] ?? "";
+            string swapper = (string)(pool?["swapper"] as JObject)?["code"] ?? "";
             if (playlist != PlaylistCode) { PlaylistCode = playlist; _playlistPending = true; }
             if (swapper != SwapperCode) { SwapperCode = swapper; _swapperPending = true; }
             Describe();

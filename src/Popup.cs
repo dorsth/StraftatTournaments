@@ -12,6 +12,7 @@ namespace StraftatTournaments
     internal static class Popup
     {
         private const float W = 520f, H = 112f, Pad = 20f;
+        internal const float Top = 40f;
         private static Canvas _canvas;
         private static RectTransform _root;
         private static int _seenSeq;
@@ -20,10 +21,20 @@ namespace StraftatTournaments
 
         // a message for the host, apart from the bans (shown a few seconds)
         private static float _sayUntil;
+        internal static bool Visible => _root != null;
 
-        internal static void Say(string title, string line)
+        // Moving an existing notice must not restart its timer or change its buttons.
+        internal static void Position()
         {
-            Show(title, line, false);
+            if (_root == null) return;
+            float y = Top;
+            y += Ranked.NoticeOffset;
+            _root.anchoredPosition = new Vector2(0f, -y);
+        }
+
+        internal static void Say(string title, string line, bool topClose = false)
+        {
+            Show(title, line, false, topClose);
             _until = _sayUntil = Time.unscaledTime + 8f;
         }
 
@@ -49,7 +60,7 @@ namespace StraftatTournaments
 
         // with "open" when there is a panel to open (the bans); a message only has the x, and its text the room up to it,
         // wrapped onto a second line instead of cut off
-        private static void Show(string title, string line, bool open)
+        private static void Show(string title, string line, bool open, bool topClose = false)
         {
             UI.Prepare();
             UI.EnsureEventSystem();
@@ -60,7 +71,7 @@ namespace StraftatTournaments
             _root = window.rectTransform;
             _root.anchorMin = _root.anchorMax = new Vector2(0.5f, 1f);
             _root.pivot = new Vector2(0.5f, 1f);
-            _root.anchoredPosition = new Vector2(0f, -40f);
+            Position();
             _root.sizeDelta = new Vector2(W, H);
 
             float text = W - Pad * 2 - (open ? 200f : 56f);
@@ -73,14 +84,17 @@ namespace StraftatTournaments
                 var o = UI.Btn(_root, "open", 20f, () => { Hide(); if (!Panel.IsOpen) Panel.Toggle(); }, true);
                 UI.At((RectTransform)o.transform, W - Pad - 48f - 8f - 140f, (H - 48f) / 2f, 140f, 48f);
             }
-            UI.BtnAt(_root, "x", 20f, Hide, W - Pad - 48f, (H - 48f) / 2f, 48f, 48f);
+            if (topClose) UI.BtnAt(_root, "x", 20f, Hide, W - 62f, 18f, 44f, 44f);
+            else UI.BtnAt(_root, "x", 20f, Hide, W - Pad - 48f, (H - 48f) / 2f, 48f, 48f);
             _until = Time.unscaledTime + 15f;
             UI.Seal(window);
         }
 
-        private static void Hide()
+        internal static void Hide()
         {
-            if (_root != null) Object.Destroy(_root.gameObject);
+            if (_root == null) return;
+            _canvas.gameObject.SetActive(false);
+            Object.Destroy(_root.gameObject);
             _root = null;
         }
     }

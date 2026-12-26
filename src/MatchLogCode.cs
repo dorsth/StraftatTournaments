@@ -53,10 +53,8 @@ namespace StraftatTournaments
                     try { if (!a.IsDynamic && !string.IsNullOrEmpty(a.Location)) paths.Add(a.Location); } catch (System.Exception ex) { TournamentPlugin.WarnOnce("MatchLogCode.Warm", ex); }
             }
             catch { return; }
-            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
-            {
-                foreach (string path in paths) Fingerprint(path);
-            });
+            RankedClient.PrepareModPrints();
+            WarmFiles(paths);
         }
 
         internal static JArray Mods()
@@ -283,9 +281,59 @@ namespace StraftatTournaments
         }
 
         // the first 8 bytes of the file's SHA-256, as hex
+        // Share a single background reader with tournament warm-up. A queue
+        // request can add newly loaded plugins without rescanning assemblies.
+        private static readonly Queue<string> Waiting = new Queue<string>();
+        private static readonly HashSet<string> Pending = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static bool _reading;
+
+        internal static void WarmFiles(IEnumerable<string> paths)
+        {
+            foreach (string path in paths)
+            {
+                if (string.IsNullOrEmpty(path)) continue;
+                string key = Norm(path);
+                lock (Prints)
+                {
+                    if (Prints.TryGetValue(key, out var fp) && fp.Length != 0 || !Pending.Add(key)) continue;
+                    Waiting.Enqueue(key);
+                }
+            }
+            lock (Prints)
+            {
+                if (_reading || Waiting.Count == 0) return;
+                _reading = System.Threading.ThreadPool.QueueUserWorkItem(ReadFiles);
+            }
+        }
+
+        private static void ReadFiles(object state)
+        {
+            while (true)
+            {
+                string path;
+                lock (Prints)
+                {
+                    if (Waiting.Count == 0) { _reading = false; return; }
+                    path = Waiting.Dequeue();
+                    // Only a subsequent warm-up retries a failed read.
+                    if (Prints.TryGetValue(path, out var fp) && fp.Length == 0) Prints.Remove(path);
+                }
+                Fingerprint(path);
+                lock (Prints) Pending.Remove(path);
+            }
+        }
+
+        // Match starts only read memory. No disk access under the cache lock.
+        internal static string CachedPrint(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            path = Norm(path);
+            lock (Prints) return Prints.TryGetValue(path, out string fp) ? fp : null;
+        }
         private static string Fingerprint(string path)
         {
             if (string.IsNullOrEmpty(path)) return "";
+            path = Norm(path);
             lock (Prints) { if (Prints.TryGetValue(path, out string known)) return known; }
             string h = "";
             try
@@ -296,7 +344,11 @@ namespace StraftatTournaments
                         h = MatchLog.Hex(sha.ComputeHash(f), 8);
             }
             catch { h = ""; }
-            lock (Prints) { Prints[path] = h; }
+            lock (Prints)
+            {
+                if (h.Length==0 && Prints.TryGetValue(path, out var prior)) return prior;
+                Prints[path] = h;
+            }
             return h;
         }
 

@@ -32,9 +32,16 @@ namespace StraftatTournaments
         public const string Name = "Straftat Tournaments";
         public const string Version = "1.6.1";
 
+        // A later build in the same profile must never retry logs meant for the other site.
+        internal const string SiteName = "strafth.com";
+        internal const string Site = "https://" + SiteName;
+        internal const string UnsentFolder = "StraftatTournaments-unsent";
+
         internal static ManualLogSource Log;
         internal static TournamentPlugin I;
         internal static ConfigEntry<KeyCode> PanelKey;
+        internal static ConfigEntry<bool> CanHostRanked;
+        internal static ConfigEntry<KeyCode> AllChatKey;
         internal static ConfigEntry<string> Pool;
         internal static ConfigEntry<int> SpectatorSlots;
         internal static ConfigEntry<Vector2> SpectatorBox;
@@ -48,12 +55,15 @@ namespace StraftatTournaments
             I = this;
             // BepInEx's manager object (every plugin's home) is a plain object the game destroys on the way into a lobby, unless something hides it (Mod Menu does): hidden here too, so this works without Mod Menu.
             gameObject.hideFlags = HideFlags.HideAndDontSave;
+            CanHostRanked = Config.Bind("Ranked", "Allow hosting", true, "Hosting preference for 1v1 and 2v2. When everyone prefers guest, anyone can host.");
             try { ModUpdates.Start(this); } catch (Exception e) { Log.LogInfo("Updates: " + e.Message); }
 
             Pool = Config.Bind("Map Pool", "Map Pool", "2v2",
                 new ConfigDescription("Which of the tournament's map pools a match started from the panel plays.", new AcceptableValueList<string>("1v1", "2v2")));
             PanelKey = Config.Bind("Keys", "Panel Key", KeyCode.F6,
                 "Opens the Straftat Tournaments panel: map pool, spectators and map bans.");
+            AllChatKey = Config.Bind("Ranked", "All chat", KeyCode.Y,
+                "Ranked 2v2 opens team chat with Enter and all chat with this key. On the results screen the keys swap.");
             SpectatorSlots = Config.Bind("Spectators", "Spectator Slots", 0,
                 new ConfigDescription("Extra places in lobbies you host, for spectators only. They don't take a team slot.", new AcceptableValueRange<int>(0, 6)));
             SpectatorBox = Config.Bind("Spectators", "Spectator Box Spot", new Vector2(-1f, -1f),
@@ -66,6 +76,8 @@ namespace StraftatTournaments
             }
 
             var harmony = new Harmony(Guid);
+            try { Patches.BlockLeaderboardUploads(harmony); }
+            catch (Exception e) { Log.LogError("Ranked disabled. Steam leaderboard protection failed. " + e.Message); }
             try { Patches.Apply(harmony); }
             catch (Exception e) { Log.LogError("Some Straftat Tournaments hooks don't fit this game version: " + e.Message); }
             try { MatchLog.Apply(harmony); }

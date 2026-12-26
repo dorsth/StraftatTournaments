@@ -27,9 +27,11 @@ namespace StraftatTournaments
         private static int _per = 2;
 
         internal static bool IsOpen => _open;
+        private static bool RemovalLocked => !RankedClient.Handoff.AllowPlayerRemoval(LobbyState.LobbyId);
 
         internal static void Toggle()
         {
+            if (!_open && RankedClient.Handoff.InRanked) return;
             _open = !_open; ModUpdates.Covers(_open);
             var pm = PauseManager.Instance;
             if (_open)
@@ -147,10 +149,7 @@ namespace StraftatTournaments
             // the bans in one wide window of their own: who's against who, whose turn, the maps (and the start once done)
             if (LobbyState.InLobby && LobbyState.Ban != null) { BanWindow(window, LobbyState.Ban); return; }
             // the top bar moves the panel (the close button sits on it)
-            var bar = UI.Panel(_window, new Color(0f, 0f, 0f, 0f));
-            bar.raycastTarget = true;
-            UI.At(bar.rectTransform, 0f, 0f, W, Top - 12f);
-            bar.gameObject.AddComponent<Mover>();
+            DragBar(_window, W, Top - 12f, MoveWindow);
             var title = UI.Label(_window, "Straftat Tournaments", 28f, UI.Txt);
             UI.At(title.rectTransform, Pad, 22f, 400f, 40f);   // the same box as the close button, centered on its middle
             // the version right after the name, dim and smaller: centered in the same box, then down by the difference in
@@ -181,29 +180,43 @@ namespace StraftatTournaments
         // ---------------------------------------------------------- moving the panel by its top bar, kept on screen
 
         private static Vector2 _moved;
-        private static float _both = W, _top;
 
-        private static Vector2 ClampMove(Vector2 m)
+        internal static Vector2 ClampMove(Vector2 m, Vector2 size)
         {
             float sw = Screen.width * 1080f / Mathf.Max(1, Screen.height), sh = 1080f;
-            float x = Mathf.Max(0f, (sw - _both) / 2f - 16f), y = Mathf.Max(0f, (sh - _top) / 2f - 16f);
+            float x = Mathf.Max(0f, (sw - size.x) / 2f - 16f), y = Mathf.Max(0f, (sh - size.y) / 2f - 16f);
             return new Vector2(Mathf.Clamp(m.x, -x, x), Mathf.Clamp(m.y, -y, y));
+        }
+
+        private static void MoveWindow(Vector2? delta)
+        {
+            if (_window == null) return;
+            var next = delta.HasValue ? ClampMove(_moved + delta.Value, _window.sizeDelta) : Vector2.zero;
+            _window.anchoredPosition += next - _moved;
+            _moved = next;
+        }
+
+        internal static void DragBar(RectTransform window, float width, float height, Action<Vector2?> move)
+        {
+            var bar = UI.Panel(window, Color.clear);
+            bar.raycastTarget = true;
+            UI.At(bar.rectTransform, 0f, 0f, width, height);
+            bar.gameObject.AddComponent<Mover>().Move = move;
         }
 
         private sealed class Mover : MonoBehaviour, IDragHandler, IPointerClickHandler, IBeginDragHandler, IEndDragHandler
         {
-            private static float _lastDrag = -10f;
-            private static bool _dragged;
+            internal Action<Vector2?> Move;
+            private float _lastDrag = -10f;
+            private bool _dragged;
 
             public void OnBeginDrag(PointerEventData e) { _dragged = true; }
 
             public void OnDrag(PointerEventData e)
             {
-                float k = _canvas != null && _canvas.scaleFactor > 0f ? _canvas.scaleFactor : 1f;
-                var next = ClampMove(_moved + e.delta / k);
-                var d = next - _moved;
-                _moved = next;
-                if (_window != null) _window.anchoredPosition += d;
+                var canvas = GetComponentInParent<Canvas>();
+                float k = canvas != null && canvas.scaleFactor > 0f ? canvas.scaleFactor : 1f;
+                Move(e.delta / k);
             }
 
             public void OnEndDrag(PointerEventData e) { _lastDrag = Time.unscaledTime; }
@@ -214,9 +227,7 @@ namespace StraftatTournaments
                 bool wasDrag = _dragged;
                 _dragged = false;
                 if (e.clickCount < 2 || wasDrag || Time.unscaledTime - _lastDrag < 0.5f) return;
-                var d = -_moved;
-                _moved = Vector2.zero;
-                if (_window != null) _window.anchoredPosition += d;
+                Move(null);
             }
         }
 
@@ -352,7 +363,7 @@ namespace StraftatTournaments
             var buttons = new System.Collections.Generic.List<(string text, Action act, bool filled, float w)>();
             if (!spec) buttons.Add((cap ? "captain" : "make captain", () => LobbyState.MakeCaptain(steam), cap, 140f));
             bool sure = _banSure == steam && Time.unscaledTime < _banUntil;
-            if (!self)
+            if (!self && !RemovalLocked)
             {
                 buttons.Add(("kick", () => Kick(steam, false), false, 64f));
                 buttons.Add((sure ? "sure?" : "ban", () => Ban(steam), sure, 64f));
@@ -462,10 +473,7 @@ namespace StraftatTournaments
             string cap0 = LobbyState.NameOf(bans.Caps[0], bans.CapNames[0]), cap1 = LobbyState.NameOf(bans.Caps[1], bans.CapNames[1]);
 
             // the top bar: the title, the match and how many are left, close; it moves the window
-            var bar = UI.Panel(_window, new Color(0f, 0f, 0f, 0f));
-            bar.raycastTarget = true;
-            UI.At(bar.rectTransform, 0f, 0f, BanW, Top - 12f);
-            bar.gameObject.AddComponent<Mover>();
+            DragBar(_window, BanW, Top - 12f, MoveWindow);
             var title = UI.Label(_window, "map bans", 26f, UI.Txt, wrap: false);
             UI.At(title.rectTransform, Pad, 16f, 200f, 40f);
             var vs = UI.Label(_window, cap0 + "  vs  " + cap1 + ", " + bans.Per + (bans.Per == 1 ? " ban" : " bans") + " each, "
@@ -577,9 +585,7 @@ namespace StraftatTournaments
             float h = Sized(s, _window, width, bodyH, _mainOffset);
             UI.Seal(frame);
             _window.pivot = new Vector2(0f, 1f);
-            _both = width;
-            _top = h;
-            _moved = ClampMove(_moved);
+            _moved = ClampMove(_moved, _window.sizeDelta);
             _window.anchoredPosition = new Vector2(-width / 2f, h / 2f) + _moved;
             if (_tip != null) _tip.SetAsLastSibling();
         }
@@ -681,7 +687,7 @@ namespace StraftatTournaments
         }
 
         // their Steam picture (asked for again every few seconds until Steam has it)
-        private static Texture2D Avatar(ulong steam)
+        internal static Texture2D Avatar(ulong steam)
         {
             if (_avatars.TryGetValue(steam, out var tex) && tex != null) return tex;
             if (_avatarTry.TryGetValue(steam, out float next) && Time.unscaledTime < next) return null;
@@ -713,7 +719,7 @@ namespace StraftatTournaments
         // the game's own kick (the host only)
         private static void Kick(ulong steam, bool banned)
         {
-            if (!LobbyState.IsHost || GameManager.Instance == null) return;
+            if (RemovalLocked || !LobbyState.IsHost || GameManager.Instance == null) return;
             var c = ClientOf(steam);
             if (c == null || c.Owner == null) return;
             PauseManager.Instance.WriteLog("{PLAYER_NAME}:{" + c.PlayerId + "} was " + (banned ? "banned" : "kicked") + " by the host");
@@ -724,6 +730,7 @@ namespace StraftatTournaments
         // the game's own lobby ban, after a second click to be sure
         private static void Ban(ulong steam)
         {
+            if (RemovalLocked) return;
             if (_banSure != steam || Time.unscaledTime >= _banUntil)
             {
                 _banSure = steam;
@@ -753,7 +760,7 @@ namespace StraftatTournaments
         }
 
         // the game's own map picture (the one in its map list)
-        private static Texture2D Picture(string map)
+        internal static Texture2D Picture(string map)
         {
             if (_pictures.TryGetValue(map, out var tex)) return tex;
             try { tex = Resources.Load<Texture2D>("MapSprites/" + map); } catch { tex = null; }

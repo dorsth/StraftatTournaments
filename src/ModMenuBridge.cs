@@ -6,8 +6,7 @@ using BepInEx.Configuration;
 
 namespace StraftatTournaments
 {
-    /// <summary>Kestrel's Mod Menu only shows the key that opens the panel: everything else is set in the panel.
-    /// Only touched when Mod Menu is installed.</summary>
+    /// <summary>Expose keybinds in Mod Menu. The in-game panels own the other settings.</summary>
     internal static class ModMenuBridge
     {
         public const string Guid = "kestrel.straftat.modmenu";
@@ -16,7 +15,12 @@ namespace StraftatTournaments
         public static void Register(ConfigFile config)
         {
             var hide = new List<ConfigEntryBase>();
-            foreach (var kv in config) if (kv.Value != TournamentPlugin.PanelKey) hide.Add(kv.Value);
+            foreach (var kv in config)
+            {
+                if (kv.Value == TournamentPlugin.PanelKey) continue;
+                if (kv.Value == TournamentPlugin.AllChatKey) continue;
+                hide.Add(kv.Value);
+            }
             ModMenu.Api.ModMenuCustomisation.HideEntries(hide);
         }
     }

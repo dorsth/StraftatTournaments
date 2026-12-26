@@ -18,10 +18,11 @@ namespace StraftatTournaments
 {
     internal static class ModUpdates
     {
+        private const string Me = "Straftat Tournaments";
+
         private const string Package = "Dorsth/Straftat_Tournaments";
         private const string Api = "https://thunderstore.io/api/experimental/package/" + Package + "/";
         private const string Page = "https://thunderstore.io/c/straftat/p/" + Package + "/";
-        private const string Me = "Straftat Tournaments";
 
         private static string _latest, _manager;
 
@@ -44,6 +45,19 @@ namespace StraftatTournaments
             T v = AppDomain.CurrentDomain.GetData(name) as T;
             if (v == null) AppDomain.CurrentDomain.SetData(name, v = new T());
             return v;
+        }
+
+        internal static int NoticeCount => Heights.Count;
+
+        // Other mods publish their occupied screen pixels, including the gap below each notice.
+        internal static float NoticeHeight
+        {
+            get
+            {
+                float height = 0;
+                for (int i = 0; i < Heights.Count; i++) height += Heights.Values[i];
+                return height;
+            }
         }
 
         /// <summary>This mod's menu opened or shut.</summary>

@@ -85,6 +85,9 @@ namespace StraftatTournaments
             shape.raycastTarget = false;
             holder.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             var pic = UI.Node("picture", holder).gameObject.AddComponent<RawImage>();
+            // A window created in LateUpdate can render before Follower's first pass.
+            // A textureless RawImage would draw a white square at the canvas centre.
+            pic.enabled = false;
             pic.raycastTarget = false;
             UI.Fill(pic.rectTransform);
             var f = holder.gameObject.AddComponent<Follower>();
@@ -100,10 +103,12 @@ namespace StraftatTournaments
 
             private void LateUpdate()
             {
-                if (Panel == null) { Destroy(gameObject); return; }
-                bool show = Panel.isActiveAndEnabled && Result != null;
-                if (Pic.enabled != show) Pic.enabled = show;
-                if (!show) return;
+                if (Panel == null || !Panel.isActiveAndEnabled || Result == null)
+                {
+                    if (Pic.enabled) Pic.enabled = false;
+                    if (Panel == null) Destroy(gameObject);
+                    return;
+                }
                 var me = (RectTransform)transform;
                 var pr = Panel.rectTransform;
                 if (me.anchorMin != pr.anchorMin) me.anchorMin = pr.anchorMin;
@@ -119,6 +124,7 @@ namespace StraftatTournaments
                 float w = Mathf.Max(1f, Screen.width), h = Mathf.Max(1f, Screen.height);
                 var uv = new Rect(a.x / w, a.y / h, (b.x - a.x) / w, (b.y - a.y) / h);
                 if (Pic.uvRect != uv) Pic.uvRect = uv;
+                if (!Pic.enabled) Pic.enabled = true;
             }
         }
 
