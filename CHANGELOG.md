@@ -5,6 +5,7 @@
 - Ranked: a rematch in the same lobby when everyone wants one, and a way back into the match after a crash.
 - Ranked 2v2: team chat and team voice.
 - Ranked sends strafth.com the names of the mods you have on and a fingerprint of their files, for the staff.
+- Every match you play in a lobby is logged for the tournament admins, not only while a tournament is on.
 
 ## 1.6.1
 Captains who can ban, and a plainer README.

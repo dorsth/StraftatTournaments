@@ -35,7 +35,7 @@ The host, captains and spectators need it. Other players can join a team without
 
 ## Match logs
 
-While a tournament is on (the admins switch this on strafth.com), the mod logs every match you play in a lobby, except as a spectator. It sends the log to strafth.com when the match ends, for the tournament admins only. Outside tournaments it logs nothing. A log holds:
+The mod logs every match you play in a lobby, except ranked matches and matches you spectate. It sends the log to strafth.com when the match ends, for the tournament admins only. A log holds:
 
 - the match: lobby, host, map pool, bans, maps played and how each ended
 - you: Steam id and name, a hashed id for this game install and one for this PC (to tell when two accounts play from one computer), and the account that owns the game when it's played through Steam family sharing

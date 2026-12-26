@@ -21,9 +21,8 @@ using UnityEngine.SceneManagement;
 namespace StraftatTournaments
 {
     /// <summary>
-    /// While a tournament is on (switched on strafth.com/tournamentadmin), a log of every match you play in a lobby,
-    /// sent to strafth.com when the match ends, for the tournament's admins
-    /// (it isn't shown anywhere public). Spectators don't make one. One JSON file per player per match, laid out so a
+    /// A log of every match you play in a lobby, sent to strafth.com when the match ends, for the tournament admins
+    /// (it isn't shown anywhere public). Spectators don't make one, and ranked has its own reports. One JSON file per player per match, laid out so a
     /// person can read it and a script can go through it:
     ///
     /// - match: its id (the same for everyone in it), the lobby, the host, the map pool, the maps played and how each
@@ -249,7 +248,7 @@ namespace StraftatTournaments
             {
                 // a rematch from the end screen is a new match
                 if (_done && LobbyState.MatchId != "" && LobbyState.MatchId != _match) _done = false;
-                if (_done || !(Updater.Live || LobbyState.HostLive) || !LobbyState.InLobby || Patches.Spectating()) return;
+                if (_done || !LobbyState.InLobby || Patches.Spectating()) return;
                 var motor = SceneMotor.Instance;
                 if (motor == null || motor.testMap) return;
                 Begin();

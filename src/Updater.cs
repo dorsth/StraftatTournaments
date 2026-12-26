@@ -230,13 +230,9 @@ namespace StraftatTournaments
 
         private static JObject _last;
 
-        /// <summary>A tournament is on (switched on strafth.com/tournamentadmin): only then are matches logged.</summary>
-        internal static bool Live;
-
         private static void Take(JObject j)
         {
             _last = j;
-            Live = (bool?)j["live"] ?? false;
             Status = "up to date";
             _fetched = true;
             Pick();

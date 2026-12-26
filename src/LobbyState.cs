@@ -16,7 +16,7 @@ namespace StraftatTournaments
     /// </summary>
     internal static class LobbyState
     {
-        private const string SpecKey = "dorsth_t_spec", BanKey = "dorsth_t_ban", ReqKey = "dorsth_t_req", SlotsKey = "dorsth_t_slots", SeatKey = "dorsth_t_seat", ModKey = "dorsth_t_mod", PoolKey = "dorsth_t_pool", CapsKey = "dorsth_t_caps", MatchKey = "dorsth_t_match", PanelKey = "dorsth_t_panel", LiveKey = "dorsth_t_live";
+        private const string SpecKey = "dorsth_t_spec", BanKey = "dorsth_t_ban", ReqKey = "dorsth_t_req", SlotsKey = "dorsth_t_slots", SeatKey = "dorsth_t_seat", ModKey = "dorsth_t_mod", PoolKey = "dorsth_t_pool", CapsKey = "dorsth_t_caps", MatchKey = "dorsth_t_match", PanelKey = "dorsth_t_panel";
 
         internal sealed class Bans
         {
@@ -64,7 +64,6 @@ namespace StraftatTournaments
             get { try { return InLobby && SteamMatchmaking.GetLobbyOwner(Lobby).m_SteamID == Me; } catch { return false; } }
         }
 
-        internal static bool HostLive;
         private const string RankedKey = "dorsth_t_ranked_s0";
 
         internal static bool IsSpectator(ulong steam) { return steam != 0 && Spectators.Contains(steam); }
@@ -185,11 +184,7 @@ namespace StraftatTournaments
             }
             RankedClient.Handoff.SetupTick();
             // The ranked tick can close the lobby. Never process its stale metadata.
-            if (lobby == 0 || lobby != LobbyId || RankedClient.Returning) { HostLive = false; return; }
-            bool ranked = RankedClient.Handoff.InRanked;
-            string live = !ranked && Updater.Live ? "1" : "";
-            if (IsHost && (SteamMatchmaking.GetLobbyData(Lobby, LiveKey) ?? "") != live) SteamMatchmaking.SetLobbyData(Lobby, LiveKey, live);
-            HostLive = !ranked && (IsHost ? Updater.Live : SteamMatchmaking.GetLobbyData(Lobby, LiveKey) == "1");
+            if (lobby == 0 || lobby != LobbyId || RankedClient.Returning) return;
             if (SteamMatchmaking.GetLobbyMemberData(Lobby, SteamUser.GetSteamID(), RankedKey) != "1")
                 SteamMatchmaking.SetLobbyMemberData(Lobby, RankedKey, "1");
             // the host says its version too, or everyone sees "no mod" at the host
