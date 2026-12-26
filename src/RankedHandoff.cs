@@ -21,7 +21,7 @@ namespace StraftatTournaments
         // A reservation owns one Steam request. Global Steam events can arrive before its call result.
         internal sealed partial class Handoff
         {
-            // Older handoffs have no start guard. Require the same setup protocol before connecting.
+            // Everyone needs the same setup protocol before connecting.
             private const string PairKey = "dorsth_t_ranked_1v1";
             internal const string Build = "v1.5-S0";
             private const string BuildKey = PairKey + "_build";

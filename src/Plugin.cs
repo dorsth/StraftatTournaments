@@ -32,7 +32,6 @@ namespace StraftatTournaments
         public const string Name = "Straftat Tournaments";
         public const string Version = "1.6.1";
 
-        // A later build in the same profile must never retry logs meant for the other site.
         internal const string SiteName = "strafth.com";
         internal const string Site = "https://" + SiteName;
         internal const string UnsentFolder = "StraftatTournaments-unsent";

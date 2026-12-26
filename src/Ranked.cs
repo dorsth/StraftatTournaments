@@ -562,7 +562,7 @@ namespace StraftatTournaments
                 lobby.LobbiesBrowser.GetComponentInChildren<QueuePanel>(true)?.Refresh();
         }
 
-        // Only pending offers have a tally. Older Workers send just the local player's vote.
+        // Only pending offers have a tally.
         internal static (string tally, string waiting) OfferLabels(bool duo, bool accepted, int count)
         {
             int size = duo ? 4 : 2;
