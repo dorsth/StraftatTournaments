@@ -1,5 +1,11 @@
 # Straftat Tournaments changelog
 
+## Unreleased
+- Ranked: queue for 1v1 or solo 2v2 from the main menu, with ranks, player cards and leaderboards.
+- Ranked: a rematch in the same lobby when everyone wants one, and a way back into the match after a crash.
+- Ranked 2v2: team chat and team voice.
+- Ranked sends strafth.com the names of the mods you have on and a fingerprint of their files, for the staff.
+
 ## 1.6.1
 Captains who can ban, and a plainer README.
 - The captain of a team is now its first player with the mod, so a player without it no longer holds up the map bans.
