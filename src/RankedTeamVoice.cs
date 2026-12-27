@@ -38,6 +38,24 @@ namespace StraftatTournaments
                     Hook("RpcLogic___PlayVoiceChatObservers_3345084894", nameof(AllowNativeVoice));
                 }
                 _voiceReady = true;
+                // The game's sidebar uses IsTalking separately from voice playback.
+                h.Patch(AccessTools.DeclaredMethod(typeof(VoiceChatUIObject), "Update", Type.EmptyTypes),
+                    prefix: new HarmonyMethod(typeof(Handoff), nameof(ShowRankedSpeaker)));
+            }
+
+            private static bool ShowRankedSpeaker(VoiceChatUIObject __instance)
+            {
+                var room = _setup ?? _handoff;
+                if (room == null || !room.Duo || room._finished) return true;
+                var player = __instance.playerClientInstance;
+                if (!player) return true; // Native Update removes orphaned rows.
+                ulong id = player.PlayerSteamID;
+                // Reuse the verified voice peer instead of scanning the roster for every row every frame.
+                if (id != 0 && (id == room._me || (room._verifiedTeams && room._voice != null &&
+                    id == room._voice.Peer))) return true;
+                var group = __instance.canvasGroup;
+                if (group && group.alpha != 0f) group.alpha = 0f;
+                return false;
             }
 
             // Also cover the gap between teardown and the old Steam lobby actually closing.
@@ -116,7 +134,7 @@ namespace StraftatTournaments
 
             private void ReleasePlayback()
             {
-                if (_output != null) _output.Stop();
+                if (_output != null && _output.isActiveAndEnabled) _output.Stop();
                 if (_clip != null) UnityEngine.Object.Destroy(_clip);
                 if (_voiceObject != null) UnityEngine.Object.Destroy(_voiceObject);
                 _output = null;
@@ -176,17 +194,20 @@ namespace StraftatTournaments
 
             private void PollVoice(TeamVoiceBuffer stream, IntPtr[] handles, double now, ref double playingUntil)
             {
-                if (playingUntil > 0 && now >= playingUntil)
-                {
-                    if (_output != null) _output.Stop();
-                    stream.Clear();
-                    playingUntil = 0;
-                }
                 int count = SteamNetworkingMessages.ReceiveMessagesOnChannel(VoiceChannel, handles, handles.Length);
-                // Keep listening, but skip Steam identity and player lookups during silence.
                 if (count == 0 && playingUntil == 0) return;
                 try
                 {
+                    // A disabled source stops playback. Drop buffered speech and let the
+                    // next fresh packet restart it, without forcing the source back on.
+                    bool ready = _output != null && _output.isActiveAndEnabled;
+                    if (playingUntil > 0 && (!ready || now >= playingUntil))
+                    {
+                        if (ready) _output.Stop();
+                        stream.Clear();
+                        playingUntil = 0;
+                    }
+                    if (!ready && (_output != null || count == 0)) return;
                     bool audible = Audible(stream);
                     if (_output != null)
                     {
@@ -210,8 +231,13 @@ namespace StraftatTournaments
                             stream.Decoded, (uint)stream.Decoded.Length, out uint bytes, TeamVoiceBuffer.Rate)
                             != EVoiceResult.k_EVoiceResultOK || bytes == 0 || (bytes & 1) != 0 ||
                             bytes > stream.Decoded.Length) continue;
+                        if (_output == null)
+                        {
+                            if (_voiceObject != null || _clip != null) ReleasePlayback();
+                            StartPlayback(stream);
+                            if (!_output.isActiveAndEnabled) return;
+                        }
                         stream.Enqueue((int)bytes);
-                        if (_output == null) StartPlayback(stream);
                         if (playingUntil == 0) _output.Play();
                         playingUntil = now + 1;
                     }

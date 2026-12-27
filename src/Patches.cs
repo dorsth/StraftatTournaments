@@ -118,6 +118,8 @@ namespace StraftatTournaments
 
             h.Patch(AccessTools.Method(typeof(SteamLobby), "Awake"), postfix: new HarmonyMethod(typeof(Ranked), nameof(Ranked.AddButton)));
             RankedLobby.Apply(h);
+            h.Patch(AccessTools.Method(typeof(WeaponRemapper), "OnEnable"),
+                postfix: new HarmonyMethod(typeof(RankedPreview), nameof(RankedPreview.ObserveSwapper)));
         }
 
         private static bool HostWithSpectators => LobbyState.Spectators.Count > 0 && InstanceFinder.IsServer;
