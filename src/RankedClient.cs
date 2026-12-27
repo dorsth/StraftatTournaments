@@ -215,7 +215,7 @@ namespace StraftatTournaments
                         {
                             // No new search was created. Do not cancel the existing match.
                             search = null;
-                            _status = "Your 2v2 match is still active. Check Ranked again shortly.";
+                            _status = "Your last match is still active. Check Ranked again shortly.";
                             yield break;
                         }
                         renew = Time.realtimeSinceStartup + 20;
