@@ -186,10 +186,20 @@ namespace StraftatTournaments
                         }
                         else if (attempt.Event != "round" || (state != "saved" && state != "waiting"))
                             Trace("trial " + attempt.Event + " " + state);
-                        if (state == "pending" && attempt.Event != "start" && checks < 3)
+                        if (state == "pending" && (attempt.Event == "finish" || attempt.Event == "receipt"))
                         {
-                            yield return new WaitForSecondsRealtime(1 << checks++);
-                            if (!_delivery.CheckReceipt()) yield break;
+                            // Keep the fast checks. After that only poll the current victory
+                            // screen, with the original deadline and no score resubmission.
+                            var pending = _delivery;
+                            bool Waiting() => _setup == this && AtResult() && !Returning &&
+                                OwnsReport && _delivery == pending && Now < _voteUntil;
+                            bool extra = checks >= 3;
+                            int delay = extra ? 5 : 1 << checks;
+                            if (extra && (!Waiting() || Now + delay >= _voteUntil)) yield break;
+                            checks++;
+                            yield return new WaitForSecondsRealtime(delay);
+                            if (!OwnsReport || _delivery != pending || (extra && !Waiting()) ||
+                                !pending.CheckReceipt()) yield break;
                             continue;
                         }
                         if (state == "agreed")

@@ -144,10 +144,16 @@ namespace StraftatTournaments
             }
         }
 
+        // The swapper opens over the lobby without hiding playMenu. Track its
+        // actual lifetime so closing it or unloading the scene restores Ranked.
+        private static WeaponRemapper _swapper;
+        internal static void ObserveSwapper(WeaponRemapper __instance) => _swapper = __instance;
+
         internal static bool MenuVisible(bool includeLobby = false)
         {
             var pause = PauseManager.Instance;
             if (!pause || !pause.inMainMenu || pause.pause) return false;
+            if (_swapper && _swapper.isActiveAndEnabled) return false;
             var menu = MenuController.Instance;
             var lobby = SteamLobby.Instance;
             return (!_escapePanel || !_escapePanel.activeInHierarchy) && menu && menu.playMenu && menu.playMenu.activeInHierarchy &&
