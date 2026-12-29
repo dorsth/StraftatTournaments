@@ -29,8 +29,10 @@ namespace StraftatTournaments
         internal readonly List<Entry> Rows = new();
         internal RankedCard Mine => Self?.Card;
 
-        private static bool SeasonZero(JObject data, bool teams) =>
-            data?["simulated"]?.Type == JTokenType.Boolean && !(bool)data["simulated"] &&
+        // The local D54 build changes this constant only in its isolated test source.
+        private const bool Simulated = false;
+        internal static bool SeasonZero(JObject data, bool teams) =>
+            data?["simulated"]?.Type == JTokenType.Boolean && (bool)data["simulated"] == Simulated &&
             data["season"]?.Type == JTokenType.Integer && data["season"].ToString() == "0" &&
             data["mode"]?.ToString() == (teams ? "2v2" : "1v1");
 

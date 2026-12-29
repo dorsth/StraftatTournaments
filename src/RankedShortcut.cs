@@ -11,6 +11,8 @@ namespace StraftatTournaments
         private TMP_Text _quickMatch, _shortcutLabel, _browserLabel;
         private Color _browserColor;
         private bool _lobbyOnly;
+        private bool _shortcutPlaced;
+        private double _nextShortcutCheck;
         private static readonly Color LobbyGray = new Color32(174, 174, 174, 255);
 
         internal void BindBrowserLabel(TMP_Text label)
@@ -56,17 +58,37 @@ namespace StraftatTournaments
         // is part of the 1920 x 1080 menu artwork, rendered before its labels.
         private static readonly Rect QuickPlate = new Rect(1193, 99, 169, 97);
 
+        // The Play menu can rebuild Quick Match after the normal layout coroutine ends.
+        // Retry only while the shortcut is missing. Never put it over a modal panel.
+        private void UpdateShortcut(bool available)
+        {
+            if (!_canvas || !_canvas.gameObject.activeSelf) return;
+            if (!available)
+            {
+                _shortcutPlaced = false;
+                _nextShortcutCheck = 0;
+            }
+            else if ((!_shortcutPlaced || !_shortcutLayer || !_quickMatch ||
+                (!_lobbyOnly && !_quickMatch.isActiveAndEnabled)) &&
+                Time.realtimeSinceStartupAsDouble >= _nextShortcutCheck)
+            {
+                PlaceShortcut(Mathf.Max(.01f, _canvas.scaleFactor));
+            }
+            bool show = available && _shortcutPlaced &&
+                (_lobbyOnly || (_quickMatch && _quickMatch.isActiveAndEnabled));
+            if (_shortcutLayer && _shortcutLayer.activeSelf != show) _shortcutLayer.SetActive(show);
+        }
+
         private void PlaceShortcut(float scale)
         {
+            _shortcutPlaced = false;
+            _nextShortcutCheck = Time.realtimeSinceStartupAsDouble + .25;
             var menu = MenuController.Instance;
             if (!menu || !menu.playMenu) return;
             var play = menu.playMenu.transform;
-            if (!_quickMatch || !_quickMatch.isActiveAndEnabled)
-            {
-                var frame = play.Find("QuickJoinbuttonParent/QuickJoinButton");
-                if (frame) _quickMatch = frame.GetComponentInChildren<TMP_Text>(true);
-            }
-            if (!_quickMatch || !play.parent) return;
+            var frame = play.Find("QuickJoinbuttonParent/QuickJoinButton");
+            _quickMatch = frame ? frame.GetComponentInChildren<TMP_Text>(true) : null;
+            if (!_quickMatch || (!_lobbyOnly && !_quickMatch.isActiveAndEnabled) || !play.parent) return;
             var native = _quickMatch.GetComponentInParent<Button>(true);
             var source = _quickMatch.GetComponentInParent<Canvas>(true);
             if (!native || !source) return;
@@ -88,6 +110,7 @@ namespace StraftatTournaments
                 (top.y - bottom.y) / (rect.sizeDelta.y * scale), 1);
             rect.anchoredPosition = new Vector2((top.x - Screen.width * .5f) / scale,
                 (top.y - Screen.height) / scale);
+            if (_board && _boardWindow) MoveBoard(Vector2.zero);
 
             // Reference the existing HUD render directly. No capture or extra camera.
             _shortcutLabel.color = _lobbyOnly ? LobbyGray : _quickMatch.color;
@@ -95,6 +118,7 @@ namespace StraftatTournaments
             _shortcut.texture = texture;
             _shortcut.color = _lobbyOnly ? new Color(.15f, .15f, .15f, .92f) :
                 texture ? hud.color : new Color(.19f, .21f, .15f, 1);
+            _shortcutPlaced = true;
             if (!texture) return;
             var uv = hud.uvRect;
             // The upper edge of the HUD includes the grille behind Quick Match.

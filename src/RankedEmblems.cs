@@ -35,7 +35,7 @@ namespace StraftatTournaments
             private void SetDuoRanks(JObject ranks)
             {
                 if (ranks == null || ranks.Count != DuoRoster.Size || _roster == null) return;
-                var next = new Dictionary<ulong, (int, string)>(DuoRoster.Size);
+                var next = new Dictionary<ulong, (int tier, string label)>(DuoRoster.Size);
                 int seen = 0;
                 foreach (var item in ranks)
                 {
@@ -44,6 +44,7 @@ namespace StraftatTournaments
                     next.Add(id, rank);
                 }
                 _duoRanks = next;
+                if (_setup == this && next.TryGetValue(_me, out var own)) RememberDuo(_me, own.tier);
                 if (_setup == this) RankedEmblems.Refresh();
             }
 
@@ -75,56 +76,6 @@ namespace StraftatTournaments
 
             internal static bool InPlay => _setup != null && _setup._playing;
             internal static int ActivePlayerCount => InPlay ? _setup.Size : 0;
-            private GameObject _matchup;
-
-            // Called once, after both sides accept and agree on the lobby settings.
-            private void ShowMatchup()
-            {
-                if (_matchup || _playing || !_prompted || _setup != this) return;
-                try
-                {
-                    var ping = UnityEngine.Object.FindObjectOfType<EasyPingThing>();
-                    UI.Prepare();
-                    RectTransform root;
-                    if (ping && ping.TryGetComponent<TMPro.TextMeshProUGUI>(out var text) &&
-                        text.isActiveAndEnabled && text.textBounds.size.y > 0)
-                    {
-                        root = UI.Node("DT_RankedMatchup", text.rectTransform);
-                        _matchup = root.gameObject;
-                        float scale = text.fontSize / 24f;
-                        root.localScale = Vector3.one * scale;
-                        root.pivot = new Vector2(0, 1);
-                        var start = text.textBounds.min;
-                        root.localPosition = new Vector3(start.x, start.y - 24f * scale, 0);
-                    }
-                    else
-                    {
-                        // Some host layouts hide the ping label. Reserve the same left column.
-                        var canvas = UI.MakeCanvas("DT_RankedMatchup", 1148);
-                        _matchup = canvas.gameObject;
-                        root = UI.Node("Players", canvas.transform);
-                        root.anchorMin = root.anchorMax = new Vector2(0.198f, 1);
-                        root.pivot = new Vector2(0, 1);
-                        root.anchoredPosition = new Vector2(0, -354);
-                    }
-                    root.sizeDelta = new Vector2(295, 140);
-                    RankedEmblems.AddRow(root, _me, 0);
-                    RankedEmblems.AddRow(root, _peer, 80);
-                }
-                catch (Exception e)
-                {
-                    HideMatchup();
-                    TournamentPlugin.WarnOnce("Ranked.Matchup", e);
-                }
-            }
-
-            private void HideMatchup()
-            {
-                if (!_matchup) return;
-                _matchup.SetActive(false);
-                UnityEngine.Object.Destroy(_matchup);
-                _matchup = null;
-            }
         }
     }
 
@@ -143,9 +94,6 @@ namespace StraftatTournaments
             new Color32(255, 242, 154, 255), // Crowned
         };
         internal static Color Ink(int tier) => Palette[tier];
-        internal static string Caption(int tier, string elo) =>
-            tier == 0 ? elo : $"{Tiers[tier]} <color=#{ColorUtility.ToHtmlStringRGB(UI.Txt)}>{elo}</color>";
-
         internal static bool TryPlayer(ulong player, out int tier, out string label)
         {
             tier = 0;
@@ -179,25 +127,6 @@ namespace StraftatTournaments
                 Changed += _redraw;
             }
             private void OnDestroy() { Changed -= _redraw; }
-        }
-
-        internal static void AddRow(RectTransform root, ulong player, float y)
-        {
-            if (!RankedClient.Handoff.DisplayRank(player, out int tier, out string label)) return;
-            var name = UI.Label(root, "", 25, UI.Txt, wrap: false);
-            name.richText = false;
-            name.text = Updater.Plain(LobbyState.NameOf(player, null));
-            name.overflowMode = TMPro.TextOverflowModes.Ellipsis;
-            UI.At(name.rectTransform, 0, y, 295, 33);
-            var value = UI.Label(root, "", 20, UI.Txt, wrap: false);
-            UI.At(value.rectTransform, 0, y + 33, 295, 27);
-            void Paint(int rank, string elo)
-            {
-                value.color = Ink(rank);
-                value.text = Caption(rank, elo);
-            }
-            Paint(tier, label);
-            Watch(value, player, Paint);
         }
     }
 }

@@ -54,91 +54,91 @@ namespace StraftatTournaments
         {
             h.Patch(AccessTools.Method(typeof(PlayerListItem), "OnEnable"),
                 postfix: new HarmonyMethod(typeof(RankedTab), nameof(Enabled)));
-            // When Tab is already held, Instantiate calls OnEnable before the row has an ID.
+            // Instantiation can enable both rows before the game registers their Steam ID.
             h.Patch(AccessTools.Method(typeof(LobbyController), "CreateNewObjects"),
                 postfix: new HarmonyMethod(typeof(RankedTab), nameof(Created)));
         }
 
         private static void Created(LobbyController __instance, ClientInstance __1)
         {
-            if (__1 != null && __instance.Steamidtolistiem != null &&
-                __instance.Steamidtolistiem.TryGetValue(__1.PlayerSteamID, out var pair) &&
-                pair?.PlayerListItemTab != null && pair.PlayerListItemTab.isActiveAndEnabled)
-                Enabled(pair.PlayerListItemTab);
+            if (__1 == null || __instance.Steamidtolistiem == null ||
+                !__instance.Steamidtolistiem.TryGetValue(__1.PlayerSteamID, out var pair) || pair == null) return;
+            Enabled(pair.PlayerListItem);
+            Enabled(pair.PlayerListItemTab);
         }
 
         private static void Enabled(PlayerListItem __instance)
         {
+            if (!__instance || !__instance.isActiveAndEnabled) return;
             try
             {
                 var row = __instance;
                 var lobby = LobbyController.Instance;
                 row.TryGetComponent<Mark>(out var mark);
-                if (row.PlayerSteamID == 0 || row.PlayerIcon == null || !row.PlayerNameText || lobby == null || lobby.Steamidtolistiem == null ||
-                    !lobby.Steamidtolistiem.TryGetValue(row.PlayerSteamID, out var pair) ||
-                    pair?.PlayerListItemTab != row || !new Steamworks.CSteamID(row.PlayerSteamID).IsValid() ||
-                    !RankedEmblems.TryPlayer(row.PlayerSteamID, out int tier, out string label))
+                if (row.PlayerSteamID == 0 || !row.PlayerNameText || lobby == null || lobby.Steamidtolistiem == null ||
+                    !lobby.Steamidtolistiem.TryGetValue(row.PlayerSteamID, out var pair) || pair == null ||
+                    (pair.PlayerListItem != row && pair.PlayerListItemTab != row) ||
+                    !new Steamworks.CSteamID(row.PlayerSteamID).IsValid())
                 {
                     if (mark != null) mark.Clear();
                     return;
                 }
                 if (mark == null) mark = row.gameObject.AddComponent<Mark>();
-                mark.Bind(row.PlayerIcon.rectTransform, row.PlayerNameText.rectTransform, tier, label);
+                mark.Bind(row);
             }
             catch (Exception e) { TournamentPlugin.WarnOnce("Ranked.Tab", e); }
         }
 
-        // A single local decoration per TAB row. It follows the avatar when the row moves.
         private sealed class Mark : MonoBehaviour
         {
-            private void OnEnable() => RankedEmblems.Changed += Redraw;
-            private void OnDisable() => RankedEmblems.Changed -= Redraw;
+            private TMP_Text _name;
+            private RankedNameText _lines;
+            private void OnEnable()
+            {
+                RankedEmblems.Changed += Redraw;
+                RankedClient.MemberTiersChanged += MemberChanged;
+            }
+            private void MemberChanged(ulong id)
+            {
+                var row = GetComponent<PlayerListItem>();
+                if (row && row.PlayerSteamID == id) Enabled(row);
+            }
+            private void OnDisable()
+            {
+                RankedEmblems.Changed -= Redraw;
+                RankedClient.MemberTiersChanged -= MemberChanged;
+                Clear();
+            }
             private void Redraw() => Enabled(GetComponent<PlayerListItem>());
-            private RectTransform _root;
-            private int _tier;
-            private string _label;
 
             internal void Clear()
             {
-                if (_root == null) return;
-                _root.gameObject.SetActive(false);
-                Destroy(_root.gameObject);
-                _root = null;
+                if (_name && _lines != null && _name.textPreprocessor == _lines)
+                {
+                    _name.textPreprocessor = _lines.Previous;
+                    _name.SetAllDirty();
+                }
+                _name = null;
+                _lines = null;
             }
 
-            internal void Bind(RectTransform avatar, RectTransform nameText, int tier, string label)
+            internal void Bind(PlayerListItem row)
             {
-                // Steam flips and shrinks its portrait. Use its centre as an anchor,
-                // the readable name for axis directions, and the portrait for scale.
-                var rect = avatar.rect;
-                if (rect.width <= 0 || rect.height <= 0) { Clear(); return; }
-                float x = Mathf.Sign(Vector3.Dot(avatar.TransformVector(Vector3.right),
-                    nameText.TransformVector(Vector3.right))) * rect.width / 40f;
-                float y = Mathf.Sign(Vector3.Dot(avatar.TransformVector(Vector3.up),
-                    nameText.TransformVector(Vector3.up))) * rect.height / 40f;
-                if (_root != null && _root.parent == avatar && tier == _tier && label == _label)
+                var name = row.PlayerNameText;
+                var ranks = RankedClient.Nameplate(row.PlayerSteamID);
+                // Even without a tier, keep filtering numeric stats appended after binding.
+                if (!name.richText || LobbyState.LobbyId == 0)
                 {
-                    Place(x, y);
+                    Clear();
                     return;
                 }
+                if (_name == name && _lines != null && name.textPreprocessor == _lines &&
+                    _lines.Ranks.Solo == ranks.Solo && _lines.Ranks.Duo == ranks.Duo) return;
                 Clear();
-                _root = UI.Node("DT_RankedTab", avatar);
-                _root.gameObject.SetActive(false);
-                _root.anchorMin = _root.anchorMax = new Vector2(0.5f, 0.5f);
-                _root.sizeDelta = Vector2.zero;
-                Place(x, y);
-                var rank = UI.Label(_root, RankedEmblems.Caption(tier, label), 19, RankedEmblems.Ink(tier), wrap: false);
-                UI.At(rank.rectTransform, 22, -13, 254, 26);
-                _label = label;
-                _tier = tier;
-                _root.gameObject.SetActive(true);
-            }
-
-            private void Place(float x, float y)
-            {
-                _root.localScale = new Vector3(x, y, 1f);
-                // Leave a clear line for MONOLITH's kills, deaths and damage above the name.
-                _root.anchoredPosition = new Vector2(0f, 58f * y);
+                _name = name;
+                _lines = new RankedNameText(name.textPreprocessor, ranks);
+                name.textPreprocessor = _lines;
+                name.SetAllDirty();
             }
         }
     }

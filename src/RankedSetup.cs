@@ -407,7 +407,6 @@ namespace StraftatTournaments
 
                 if (_playing || _loaded || LobbyState.InMatch)
                 {
-                    if (_matchup) HideMatchup();
                     string scene = SceneManager.GetActiveScene().name;
                     // FishNet unloads the old scene before the new map becomes active.
                     // A staging scene is never a playable map or evidence of a successful load.
@@ -462,7 +461,6 @@ namespace StraftatTournaments
                     _readyUntil = _reservedUntil - StartDelay - 3;
                     _lastCheck = Now;
                     _uncertain = _readyUntil - Now < 30;
-                    if (!Duo) ShowMatchup();
                     Trace($"settings agreed, target {_motor.roundAmount}, {_maps.Count} maps, preset ready");
                 }
                 ReadyTick();
@@ -673,7 +671,6 @@ namespace StraftatTournaments
                     {
                         Trace($"start authorized: target {motor.roundAmount}, {room._maps.Count} maps");
                         room._playing = true;
-                        room.HideMatchup();
                         return true;
                     }
                 }

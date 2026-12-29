@@ -183,6 +183,7 @@ namespace StraftatTournaments
                 }
             }
             RankedClient.Handoff.SetupTick();
+            RankedClient.TickNameplates(LobbyId);
             // The ranked tick can close the lobby. Never process its stale metadata.
             if (lobby == 0 || lobby != LobbyId || RankedClient.Returning) return;
             if (SteamMatchmaking.GetLobbyMemberData(Lobby, SteamUser.GetSteamID(), RankedKey) != "1")
