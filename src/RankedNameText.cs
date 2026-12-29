@@ -65,7 +65,8 @@ namespace StraftatTournaments
             _input = text;
             if (text.IndexOf('\n') >= 0 || text.Contains("<br>"))
             {
-                string formatted = text.Replace("<br>", "\n");
+                // Ignore trailing blank lines only if a numeric suffix actually matches.
+                string formatted = text.Replace("<br>", "\n").TrimEnd();
                 int split = formatted.LastIndexOf('\n');
                 for (int i = 0; i < 2 && split > 0; i++)
                 {

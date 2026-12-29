@@ -117,7 +117,9 @@ namespace StraftatTournaments
             try { op = request.SendWebRequest(); }
             catch (Exception) { yield break; }
             yield return op;
-            if (revision != _duoRevision || session != _token || owner != _account || owner != LobbyState.Me ||
+            // Steam can change rooms between the last nameplate tick and this completion.
+            if (revision != _duoRevision || _tierLobby != LobbyState.LobbyId ||
+                session != _token || owner != _account || owner != LobbyState.Me ||
                 _expires <= Now || request.result != UnityWebRequest.Result.Success) yield break;
             try
             {
