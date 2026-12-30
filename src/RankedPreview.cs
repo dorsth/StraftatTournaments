@@ -22,10 +22,13 @@ namespace StraftatTournaments
         private int _shownDuoCount;
         private bool _loadingBoard;
         private static string BoardUrl(bool teams) =>
-            TournamentPlugin.Site + "/ranked.html" + (teams ? "?mode=2v2" : "");
+            TournamentPlugin.Site + "/ranked" + (teams ? "?mode=2v2" : "");
 
-        private static string CardUrl(bool teams, string player) =>
-            BoardUrl(teams) + (player == null ? "#my-card" : "#player/" + player);
+        // Before the placements are done there is no public card. Without one the site shows who is signed in there.
+        private static string CardUrl(bool teams, RankedStandings.Entry player) =>
+            player != null && player.Card.Played >= RankedCard.Placements
+                ? BoardUrl(teams) + (teams ? "&card=" : "?card=") + Uri.EscapeDataString(player.Id)
+                : BoardUrl(teams);
         private const TextAlignmentOptions Left = TextAlignmentOptions.MidlineLeft;
         private const TextAlignmentOptions Right = TextAlignmentOptions.MidlineRight;
         private const TextAlignmentOptions Middle = TextAlignmentOptions.Midline;
@@ -75,12 +78,8 @@ namespace StraftatTournaments
             var lobby = SteamLobby.Instance;
             bool occupied = lobby.inSteamLobby || lobby.CurrentLobbyID != 0;
             if (occupied != _lobbyOnly) SetLobbyMode(occupied);
-            if (_shortcutLayer)
-            {
-                bool show = (occupied || (_quickMatch && _quickMatch.isActiveAndEnabled)) && !lobby.findingQuickMatchLobby &&
-                    lobby.LobbiesBrowser && !lobby.LobbiesBrowser.activeInHierarchy && !_board;
-                if (_shortcutLayer.activeSelf != show) _shortcutLayer.SetActive(show);
-            }
+            UpdateShortcut(!lobby.findingQuickMatchLobby && lobby.LobbiesBrowser &&
+                !lobby.LobbiesBrowser.activeInHierarchy);
             if (_cardToggle)
             {
                 bool show = !occupied && !_board && !lobby.findingQuickMatchLobby &&
@@ -174,6 +173,8 @@ namespace StraftatTournaments
             _cardToggle = null;
             _shortcutLayer = null;
             _quickMatch = null;
+            _shortcutPlaced = false;
+            _nextShortcutCheck = 0;
             _home = _duoHome = null;
             _cardLayer = null;
             _barExpanded = false;
@@ -456,7 +457,7 @@ namespace StraftatTournaments
 
         private void BuildBoard()
         {
-            var board = Window("RankedBoard", out _board, 722, 185, 876, 475);
+            var board = Window("RankedBoard", out _board, 722, BoardTop, 876, 475);
             DragBar(board);
             Text(board, "Leaderboard", 26, 26, 23, 185);
             BoardModes(board);

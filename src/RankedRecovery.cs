@@ -278,7 +278,6 @@ namespace StraftatTournaments
 
             private void CloseSession(string reason)
             {
-                HideMatchup();
                 StopTracking();
                 if (!_playing) return;
                 bool recoverable = CanSaveInterruption(reason);

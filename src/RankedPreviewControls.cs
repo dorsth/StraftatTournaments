@@ -16,7 +16,9 @@ namespace StraftatTournaments
         }
 
         private bool _cardTeams, _boardTeams;
-        private Vector2 _position = new Vector2(722 - 960, -185);
+        private const float BoardTop = 375f;
+        private Vector2 _position = new Vector2(722 - 960, -BoardTop);
+        private RectTransform _boardWindow;
         private RankedStandings.Entry _selected;
         private RectTransform _card;
 
@@ -301,21 +303,41 @@ namespace StraftatTournaments
             PlaceCard();
         }
 
+        // The board can go anywhere on the screen except over the Ranked button, so that can always be clicked.
+        // Both are placed from the top center of the screen by their top left corner.
+        private void MoveBoard(Vector2 delta)
+        {
+            var screen = ((RectTransform)_canvas.transform).rect;
+            var size = _boardWindow.rect;
+            var p = _position + delta / Mathf.Max(.01f, _canvas.scaleFactor);
+            p.x = Mathf.Clamp(p.x, -screen.width / 2, screen.width / 2 - size.width);
+            p.y = Mathf.Clamp(p.y, size.height - screen.height, 0);
+            if (_shortcut)
+            {
+                var plate = _shortcut.rectTransform;
+                var corner = plate.anchoredPosition;
+                const float gap = 12f;
+                float lowest = size.height - screen.height;
+                float below = Mathf.Max(corner.y - plate.rect.height * plate.localScale.y - gap, lowest);
+                float inside = p.x + size.width - (corner.x - gap);
+                if (inside > 0 && p.y > below && p.x < corner.x + plate.rect.width * plate.localScale.x + gap)
+                {
+                    // Out by the shortest way, or a board dragged in from the left would drop down.
+                    if (inside < p.y - below) p.x -= inside;
+                    else p.y = below;
+                }
+            }
+            _boardWindow.anchoredPosition = _position = p;
+        }
+
         private void DragBar(RectTransform board)
         {
-            void Move(Vector2 delta)
-            {
-                var screen = ((RectTransform)_canvas.transform).rect;
-                var p = _position + delta / Mathf.Max(.01f, _canvas.scaleFactor);
-                _position = new Vector2(Mathf.Clamp(p.x,-screen.width/2,screen.width/2-board.rect.width),
-                    Mathf.Clamp(p.y,board.rect.height-screen.height,0));
-                board.anchoredPosition = _position;
-            }
-            Move(Vector2.zero);
+            _boardWindow = board;
+            MoveBoard(Vector2.zero);
             var strip = UI.Panel(board,Color.clear);
             strip.raycastTarget = true;
             UI.At(strip.rectTransform, 0, 0, 876, 70);
-            strip.gameObject.AddComponent<MoveWindow>().Move = Move;
+            strip.gameObject.AddComponent<MoveWindow>().Move = MoveBoard;
         }
 
         private void BoardModes(RectTransform board)
@@ -418,10 +440,10 @@ namespace StraftatTournaments
                 Popup.Say("My card", "Could not load your profile. Check Steam and click My card to retry.");
                 return;
             }
-            Application.OpenURL(CardUrl(false, null));
+            Application.OpenURL(CardUrl(false, _home?.Self));
         }
 
-        // The private website resolves the signed-in account. No ticket or user ID in the URL.
+        // The link has the public id from the leaderboard, never a Steam ID or a sign-in.
         private void PersonalLink(RectTransform parent)
         {
             void OpenCard()
@@ -430,7 +452,7 @@ namespace StraftatTournaments
                     RankedClient.Returning || LobbyState.Me != _steam) return;
                 if (_cardTeams || _selected != null)
                 {
-                    Application.OpenURL(CardUrl(_cardTeams, _selected?.Id));
+                    Application.OpenURL(CardUrl(_cardTeams, _selected ?? _duoHome?.Self));
                     return;
                 }
                 if (RankedClient.TrialCard(_steam) != null) { FinishCardOpen(); return; }

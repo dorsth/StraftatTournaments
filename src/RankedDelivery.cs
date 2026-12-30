@@ -236,7 +236,7 @@ namespace StraftatTournaments
                     _expires <= Now) yield break;
                 if (req.result != UnityWebRequest.Result.Success)
                 {
-                    // A rejected idle session must be renewed on the next card click.
+                    // A rejected idle session must be renewed on the next card click or in the next lobby.
                     if (req.responseCode == 401 && !Active && !Reserved && _handoff == null)
                         _token = null;
                     yield break;

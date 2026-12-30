@@ -71,6 +71,7 @@ namespace StraftatTournaments
                 yield break;
             }
             if (!teams) Handoff.StoreCard(owner, board.Mine);
+            else RememberDuo(owner, board.Mine.Tier);
             done(board, null);
         }
     }
