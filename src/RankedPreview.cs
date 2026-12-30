@@ -24,7 +24,7 @@ namespace StraftatTournaments
         private static string BoardUrl(bool teams) =>
             TournamentPlugin.Site + "/ranked" + (teams ? "?mode=2v2" : "");
 
-        // Only placed players have a public card. Otherwise the site selects the signed-in viewer.
+        // Before the placements are done there is no public card. Without one the site shows who is signed in there.
         private static string CardUrl(bool teams, RankedStandings.Entry player) =>
             player != null && player.Card.Played >= RankedCard.Placements
                 ? BoardUrl(teams) + (teams ? "&card=" : "?card=") + Uri.EscapeDataString(player.Id)

@@ -376,7 +376,7 @@ namespace StraftatTournaments
             RequestCard(owner, startup: true);
         }
 
-        // Both menu and click requests use this path. It never creates a queue lease.
+        // The menu, a click and a lobby all ask for the card here. It never creates a queue lease.
         internal static void RequestCard(ulong owner, bool startup = false)
         {
             if (owner == 0 || owner != LobbyState.Me || CardLoading || TrialCard(owner) != null ||

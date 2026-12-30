@@ -1,13 +1,13 @@
 // Straftat Tournaments - a STRAFTAT mod (BepInEx 5).
 
-using System;
 using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 
 namespace StraftatTournaments
 {
-    // Cosmetic Steam member data only. Never use advertised tiers for ratings or matchmaking.
+    // The ranks a player shows under their name. Another player writes theirs into the Steam lobby and can fake it,
+    // so ratings and matchmaking never read this.
     internal readonly struct NameplateRanks
     {
         internal readonly int Solo, Duo;
@@ -25,15 +25,17 @@ namespace StraftatTournaments
 
         private static string Line(string mode, int tier)
         {
-            if (tier < 0 || tier >= RankedEmblems.Tiers.Length) return "";
+            // Most players in an ordinary lobby have no rank, so Unranked (0) gets no line.
+            if (tier <= 0 || tier >= RankedEmblems.Tiers.Length) return "";
             string ink = ColorUtility.ToHtmlStringRGB(RankedEmblems.Ink(tier));
             return "\n" + mode + " <color=#" + ink + ">" + RankedEmblems.Tiers[tier] + "</color>";
         }
 
+        internal bool Both => Solo > 0 && Duo > 0;
         internal string Lines() => Line("1v1", Solo) + Line("2v2", Duo);
     }
 
-    // Only the rendered TMP string changes. The name used by Steam, chat and logs stays intact.
+    // Changes only what is drawn: the text of the row stays the plain name.
     internal sealed class RankedNameText : ITextPreprocessor
     {
         internal readonly ITextPreprocessor Previous;
@@ -49,8 +51,8 @@ namespace StraftatTournaments
             _suffix = lines.Length == 0 ? "" : "<size=62%><nobr>" + lines + "</nobr></size>";
         }
 
-        // A stats plugin may append its own numeric ranks asynchronously after SetPlayerValues.
-        // Only replace trailing rank lines. Keep the original styled name and any stat header.
+        // Mods like LobbyRank write a line such as "#125 (4321)" under the name. With both there is no room,
+        // so ours takes its place, but only for a player who has a rank here.
         private static readonly Regex OldRanks = new(
             @"^\s*(?:(?:1v1|2v2)\s+(?:#\s*\d+|Unavailable)|[#~!]\d+\s*\(\d+\))\s*$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -60,12 +62,11 @@ namespace StraftatTournaments
         public string PreprocessText(string text)
         {
             if (Previous != null) text = Previous.PreprocessText(text);
-            if (string.IsNullOrEmpty(text)) return text;
+            if (string.IsNullOrEmpty(text) || _suffix.Length == 0) return text;
             if (text == _input) return _output;
             _input = text;
             if (text.IndexOf('\n') >= 0 || text.Contains("<br>"))
             {
-                // Ignore trailing blank lines only if a numeric suffix actually matches.
                 string formatted = text.Replace("<br>", "\n").TrimEnd();
                 int split = formatted.LastIndexOf('\n');
                 for (int i = 0; i < 2 && split > 0; i++)

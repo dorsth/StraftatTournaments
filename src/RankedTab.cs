@@ -93,6 +93,7 @@ namespace StraftatTournaments
         {
             private TMP_Text _name;
             private RankedNameText _lines;
+            private Vector4 _margin;
             private void OnEnable()
             {
                 RankedEmblems.Changed += Redraw;
@@ -113,9 +114,10 @@ namespace StraftatTournaments
 
             internal void Clear()
             {
-                if (_name && _lines != null && _name.textPreprocessor == _lines)
+                if (_name && _lines != null)
                 {
-                    _name.textPreprocessor = _lines.Previous;
+                    if (_name.textPreprocessor == _lines) _name.textPreprocessor = _lines.Previous;
+                    _name.margin = _margin;
                     _name.SetAllDirty();
                 }
                 _name = null;
@@ -126,7 +128,6 @@ namespace StraftatTournaments
             {
                 var name = row.PlayerNameText;
                 var ranks = RankedClient.Nameplate(row.PlayerSteamID);
-                // Even without a tier, keep filtering numeric stats appended after binding.
                 if (!name.richText || LobbyState.LobbyId == 0)
                 {
                     Clear();
@@ -138,6 +139,10 @@ namespace StraftatTournaments
                 _name = name;
                 _lines = new RankedNameText(name.textPreprocessor, ranks);
                 name.textPreprocessor = _lines;
+                // The box of the name is too low for two more lines. MONOLITH sizes names to their box on Tab,
+                // so without this room a name with two ranks would be smaller than the others.
+                _margin = name.margin;
+                if (ranks.Both) name.margin = _margin - new Vector4(0, 10, 0, 10);
                 name.SetAllDirty();
             }
         }

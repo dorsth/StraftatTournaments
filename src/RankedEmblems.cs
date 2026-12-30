@@ -74,6 +74,7 @@ namespace StraftatTournaments
                 return true;
             }
 
+            internal static bool Idle => _setup == null;
             internal static bool InPlay => _setup != null && _setup._playing;
             internal static int ActivePlayerCount => InPlay ? _setup.Size : 0;
         }
@@ -94,6 +95,7 @@ namespace StraftatTournaments
             new Color32(255, 242, 154, 255), // Crowned
         };
         internal static Color Ink(int tier) => Palette[tier];
+
         internal static bool TryPlayer(ulong player, out int tier, out string label)
         {
             tier = 0;

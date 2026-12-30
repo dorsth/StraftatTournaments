@@ -4,6 +4,8 @@
 - Ranked: queue for 1v1 or solo 2v2 from the main menu, with ranks, player cards and leaderboards.
 - Ranked: a rematch in the same lobby when everyone wants one, and a way back into the match after a crash.
 - Ranked 2v2: team chat and team voice.
+- Ranked: the 1v1 and 2v2 rank of a player with the mod shows under their name in the lobby and on Tab. A rank line of another mod under that name makes room for it.
+- To know your rank, the mod signs in to strafth.com with Steam when you join a lobby.
 - Ranked sends strafth.com the names of the mods you have on and a fingerprint of their files, for the staff.
 - Every match you play in a lobby is logged for the tournament admins, not only while a tournament is on.
 

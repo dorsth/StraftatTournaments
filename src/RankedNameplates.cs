@@ -10,15 +10,10 @@ namespace StraftatTournaments
 {
     internal static partial class RankedClient
     {
-        internal sealed partial class Handoff
-        {
-            internal static bool CanWarmNameplate => _setup == null;
-        }
-
         private const string TierKey = "dorsth_t_tiers_s0";
         private static ulong _tierLobby, _tierOwner, _lastDuoOwner;
         private static int _lastDuoTier = -1, _duoRevision;
-        private static double _duoReadAfter, _soloRetryAfter;
+        private static double _duoReadAfter, _soloRetryAfter, _nextCardTry;
         private static int _duoReadsLeft;
         private static NameplateRanks _sent = NameplateRanks.Missing;
         private static Callback<LobbyDataUpdate_t> _tierUpdates;
@@ -33,7 +28,7 @@ namespace StraftatTournaments
             if (id == 0 || player == 0) return NameplateRanks.Missing;
             var ranks = player == LobbyState.Me ? OwnRanks(player) :
                 NameplateRanks.Decode(SteamMatchmaking.GetLobbyMemberData(new CSteamID(id), new CSteamID(player), TierKey));
-            // A verified report always wins over the cosmetic Steam value for this match.
+            // In a ranked match the rank from strafth.com wins over what the player says.
             if (Handoff.DisplayRank(player, out int tier, out string label) && label != "—")
                 ranks = ranks.WithMatch(Handoff.InDuos, tier);
             return ranks;
@@ -49,7 +44,7 @@ namespace StraftatTournaments
             _duoReadsLeft = 0;
         }
 
-        // Publish only the two tier codes to this Steam lobby when they change.
+        // Shares your two ranks with the Steam lobby when they change. Players without the mod never see them.
         internal static void TickNameplates(ulong lobby)
         {
             try
@@ -79,15 +74,16 @@ namespace StraftatTournaments
                 }
 
                 if (LobbyState.InMatch || Returning || Handoff.InPlay) return;
-                // The card may never have been opened. Reuse its one startup attempt.
-                if (ranks.Solo < 0 && !Reserved && _handoff == null && Handoff.CanWarmNameplate)
-                    PrepareMenuCard(owner);
+                // Your own rank is only known after a sign-in. When strafth.com is down, try again after 5 minutes.
+                // Not reset by a new lobby, or hopping between lobbies would sign in every time.
+                if (ranks.Solo < 0 && Handoff.Idle && !CardLoading && Now >= _nextCardTry)
+                {
+                    RequestCard(owner);
+                    if (CardLoading) _nextCardTry = Now + 300;
+                }
 
-                // One cold read and at most one retry per lobby. Card and match reports
-                // supersede an in-flight request. No per-player requests or in-game polling.
                 if (_account != owner || _token == null || _expires <= Now + 10 || CardLoading) return;
-                // A queue-count login can leave a valid session without a profile.
-                // Retry the private read once, without renewing or changing the queue.
+                // A sign-in for the queue counts doesn't bring the profile along, so read it once per lobby.
                 if (ranks.Solo < 0 && Now >= _soloRetryAfter)
                 {
                     _soloRetryAfter = double.PositiveInfinity;
@@ -117,23 +113,14 @@ namespace StraftatTournaments
             try { op = request.SendWebRequest(); }
             catch (Exception) { yield break; }
             yield return op;
-            // Steam can change rooms between the last nameplate tick and this completion.
+            // The answer can be for a lobby that was left in the meantime.
             if (revision != _duoRevision || _tierLobby != LobbyState.LobbyId ||
                 session != _token || owner != _account || owner != LobbyState.Me ||
                 _expires <= Now || request.result != UnityWebRequest.Result.Success) yield break;
             try
             {
-                var board = JObject.Parse(request.downloadHandler.text);
-                if (!RankedStandings.SeasonZero(board, true) || board["entries"] is not JArray entries ||
-                    board["me"]?.Type != JTokenType.String) yield break;
-                foreach (var entry in entries)
-                {
-                    if (entry is not JObject row || row["name"]?.Type != JTokenType.String ||
-                        (string)row["name"] != (string)board["me"]) continue;
-                    var card = RankedStandings.ReadCard(row, true);
-                    if (card != null && card.Played >= DuoPlayed(owner)) RememberDuo(owner, card.Tier);
-                    break;
-                }
+                var card = RankedStandings.Read(JObject.Parse(request.downloadHandler.text), true)?.Mine;
+                if (card != null && card.Played >= DuoPlayed(owner)) RememberDuo(owner, card.Tier);
             }
             catch (Newtonsoft.Json.JsonException) { }
         }

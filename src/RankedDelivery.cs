@@ -236,8 +236,7 @@ namespace StraftatTournaments
                     _expires <= Now) yield break;
                 if (req.result != UnityWebRequest.Result.Success)
                 {
-                    // A rejected idle session must be renewed on the next card click.
-                    TournamentPlugin.Log.LogInfo("Ranked profile request failed (HTTP " + req.responseCode + ").");
+                    // A rejected idle session must be renewed on the next card click or in the next lobby.
                     if (req.responseCode == 401 && !Active && !Reserved && _handoff == null)
                         _token = null;
                     yield break;
@@ -246,7 +245,6 @@ namespace StraftatTournaments
                 if (profile?["duoRecovery"] is JObject recovery && !Active && RoomClosed && !Returning && !Reserved)
                     OfferReturn(recovery);
                 var card = RankedStandings.ReadCard(profile);
-                TournamentPlugin.Log.LogInfo(card == null ? "Ranked profile rejected by card parser." : "Ranked profile loaded.");
                 if (card != null) StoreCard(owner, card);
             }
 
