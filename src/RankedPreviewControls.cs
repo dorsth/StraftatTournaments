@@ -303,25 +303,30 @@ namespace StraftatTournaments
             PlaceCard();
         }
 
-        // The board and Ranked plate both use top-centre anchors and top-left pivots.
-        // Keep the native shortcut reachable even after dragging or a menu resize.
+        // The board can go anywhere on the screen except over the Ranked button, so that can always be clicked.
+        // Both are placed from the top center of the screen by their top left corner.
         private void MoveBoard(Vector2 delta)
         {
             var screen = ((RectTransform)_canvas.transform).rect;
             var size = _boardWindow.rect;
             var p = _position + delta / Mathf.Max(.01f, _canvas.scaleFactor);
             p.x = Mathf.Clamp(p.x, -screen.width / 2, screen.width / 2 - size.width);
-            float highest = 0;
+            p.y = Mathf.Clamp(p.y, size.height - screen.height, 0);
             if (_shortcut)
             {
                 var plate = _shortcut.rectTransform;
                 var corner = plate.anchoredPosition;
                 const float gap = 12f;
-                if (p.x < corner.x + plate.rect.width * plate.localScale.x + gap &&
-                    p.x + size.width > corner.x - gap)
-                    highest = Mathf.Min(0, corner.y - plate.rect.height * plate.localScale.y - gap);
+                float lowest = size.height - screen.height;
+                float below = Mathf.Max(corner.y - plate.rect.height * plate.localScale.y - gap, lowest);
+                float inside = p.x + size.width - (corner.x - gap);
+                if (inside > 0 && p.y > below && p.x < corner.x + plate.rect.width * plate.localScale.x + gap)
+                {
+                    // Out by the shortest way, or a board dragged in from the left would drop down.
+                    if (inside < p.y - below) p.x -= inside;
+                    else p.y = below;
+                }
             }
-            p.y = Mathf.Clamp(p.y, size.height - screen.height, Mathf.Max(highest, size.height - screen.height));
             _boardWindow.anchoredPosition = _position = p;
         }
 
@@ -438,7 +443,7 @@ namespace StraftatTournaments
             Application.OpenURL(CardUrl(false, _home?.Self));
         }
 
-        // Use the public standings alias. Never put a Steam ID or ticket in a link.
+        // The link has the public id from the leaderboard, never a Steam ID or a sign-in.
         private void PersonalLink(RectTransform parent)
         {
             void OpenCard()

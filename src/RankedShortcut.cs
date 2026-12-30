@@ -13,6 +13,7 @@ namespace StraftatTournaments
         private bool _lobbyOnly;
         private bool _shortcutPlaced;
         private double _nextShortcutCheck;
+        private float _shortcutScale;
         private static readonly Color LobbyGray = new Color32(174, 174, 174, 255);
 
         internal void BindBrowserLabel(TMP_Text label)
@@ -58,17 +59,17 @@ namespace StraftatTournaments
         // is part of the 1920 x 1080 menu artwork, rendered before its labels.
         private static readonly Rect QuickPlate = new Rect(1193, 99, 169, 97);
 
-        // The Play menu can rebuild Quick Match after the normal layout coroutine ends.
-        // Retry only while the shortcut is missing. Never put it over a modal panel.
+        // The Play menu can be rebuilt, after Explorer for one, and Quick Match with it. Then the button is placed again.
         private void UpdateShortcut(bool available)
         {
             if (!_canvas || !_canvas.gameObject.activeSelf) return;
-            if (!available)
+            // A new canvas gets its real scale a frame late, and a new resolution changes it.
+            if (!available || !Mathf.Approximately(_shortcutScale, _canvas.scaleFactor))
             {
                 _shortcutPlaced = false;
                 _nextShortcutCheck = 0;
             }
-            else if ((!_shortcutPlaced || !_shortcutLayer || !_quickMatch ||
+            if (available && (!_shortcutPlaced || !_shortcutLayer || !_quickMatch ||
                 (!_lobbyOnly && !_quickMatch.isActiveAndEnabled)) &&
                 Time.realtimeSinceStartupAsDouble >= _nextShortcutCheck)
             {
@@ -82,6 +83,7 @@ namespace StraftatTournaments
         private void PlaceShortcut(float scale)
         {
             _shortcutPlaced = false;
+            _shortcutScale = scale;
             _nextShortcutCheck = Time.realtimeSinceStartupAsDouble + .25;
             var menu = MenuController.Instance;
             if (!menu || !menu.playMenu) return;
